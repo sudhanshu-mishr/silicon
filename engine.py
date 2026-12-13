@@ -21,7 +21,7 @@ def examples():
     return {
         d.name: {p.name: p.read_text() for p in sorted(d.glob("*.sv"))}
         for d in sorted((ROOT / "examples").iterdir())
-        if d.is_dir()
+        if d.is_dir() and any(d.glob("*.sv"))
     }
 
 

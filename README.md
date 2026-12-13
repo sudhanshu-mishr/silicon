@@ -1,5 +1,24 @@
 # Silicon AI · ML, PCB and RTL Studio
 
+## FPGA lab · v1.4 preview
+
+Open `/#fpga` with the demo, or load a supported dense network in Accelerator Studio. All computation stays in the browser. The routing worker downloads the selected device database (~20–27 MB compressed) on demand. Use a desktop browser with WebAssembly and gzip stream support.
+
+1. Choose [iCEBreaker UP5K](https://github.com/YosysHQ/icestorm/blob/main/examples/icebreaker/icebreaker.pcf) or [HX8K Breakout](https://github.com/YosysHQ/nextpnr/blob/main/ice40/benchmark/hx8kdemo.pcf). Match the oscillator and UART baud. The clock constraint does not generate a new clock.
+2. Test UART + AXI with the first quantized vector. Inspect the generated register map for control, status, inputs, cycle count, class and signed scores.
+3. **Map FPGA** synthesizes the complete board design with Yosys. **Compare lanes** ranks candidates within the accelerator constraints and device resource counts by cycles or LUTs. Passing these counts still requires placement and timing checks.
+4. **Route + pack** runs nextpnr and IceStorm. Download the ZIP with RTL, testbench, constraints, build script, mapped netlist, routed design, timing and bitstream after a successful build.
+5. Verify your board revision and pins, then use a compatible programmer separately. **Connect & benchmark** requires an already programmed board and Web Serial permission. It compares five runs of one vector against the reference. Host elapsed time includes serial overhead.
+
+The four-lane 12-bit demo takes 63 compute cycles (5.25 µs at 12 MHz). Seed 1 produced these tool results. Fmax is a post-route estimate. Physical timing and power remain unmeasured.
+
+| Target | LUT4 | FF | BRAM | DSP | Packed logic cells | Fmax |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| UP5K | 2153 | 962 | 0 | 4 | 2858 / 5280 | 19.89 MHz |
+| HX8K | 4455 | 962 | 0 | 0 | 5162 / 7680 | 31.33 MHz |
+
+For development, run `npm ci`, then `node --test tests/fpga.cjs` and `python -m unittest discover -s tests -p test_pnr_bundle.py`.
+
 ## Accelerator Studio · v1.3 preview
 
 Open `/#accelerator` or choose ML Studio → Accelerator Studio. Start with the demo or open a supported ONNX or TFLite classifier. Select a word length, fractional precision, cycle limit, product stage and multiplier budget. **Verify network** runs the whole generated classifier in Icarus. **Synthesize** maps the datapath, parameter memories, activation banks and controller with Yosys. **Open in My RTL** transfers an editable copy with trace capture initially off. **Download ZIP** includes SystemVerilog, ROMs, test vectors, a self-checking bench, exact replay instructions and a JSON report. Local ZIP compression uses [fflate](https://github.com/101arrowz/fflate).

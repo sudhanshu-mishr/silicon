@@ -10,6 +10,7 @@ const MLStudio = (() => {
     "LLM memory",
     "Design search",
     "Accelerator Studio",
+    "FPGA lab",
   ];
   const settings = { limit: 100, reserve: 8, accuracy: 95, goal: "Balanced" };
   const llm = {
@@ -32,7 +33,8 @@ const MLStudio = (() => {
   let results = [32, 8, 4].map((b) =>
     M.evaluate(model, b, M.csv(model, MLDemo.rows.join("\n"))),
   );
-  let section = location.hash === "#accelerator" ? 5 : 0,
+  let section =
+      location.hash === "#fpga" ? 6 : location.hash === "#accelerator" ? 5 : 0,
     selected = 0,
     precision = 8,
     n = 4,
@@ -117,6 +119,7 @@ const MLStudio = (() => {
     if ($("mlNote")) $("mlNote").textContent = s;
   };
   function stop() {
+    FPGALab.stop();
     Synthesis.stop();
     clearInterval(play);
     play = null;
@@ -264,9 +267,9 @@ const MLStudio = (() => {
         ),
       ),
     );
-    [explore, optimize, arrayLab, memory, designSearch, denseStudio][section](
-      $("mlPage"),
-    );
+    [explore, optimize, arrayLab, memory, designSearch, denseStudio, fpgaPage][
+      section
+    ]($("mlPage"));
   }
   let denseSamples = M.csv(model, MLDemo.rows.join("\n")),
     includeRows = true,
@@ -279,6 +282,22 @@ const MLStudio = (() => {
     goal: "fast",
     pipe: false,
   };
+  function fpgaPage(page) {
+    FPGALab.open(page, {
+      model,
+      design,
+      samples: includeRows ? denseSamples : [],
+      back: () => {
+        section = 5;
+        open();
+      },
+      select,
+      number,
+      stats,
+      table,
+      fmt,
+    });
+  }
   function denseStudio(page) {
     let layers;
     try {
@@ -443,6 +462,7 @@ const MLStudio = (() => {
         '<div class="card pad"><div class="between"><h2>End-to-end verification</h2><div class="row">' +
         button("VerifyNet", "Verify network", "action") +
         button("EditNet", "Open in My RTL") +
+        button("Deploy", "FPGA lab →") +
         button("Zip", "Download ZIP", "dark") +
         '</div></div><p role="status" id="mlNetStatus">RTL pending · ' +
         r.count +
@@ -474,6 +494,10 @@ const MLStudio = (() => {
         compare +
         '<div id="mlDenseSynth"></div>';
       Synthesis.dense($("mlDenseSynth"), project);
+      on("Deploy", () => {
+        section = 6;
+        open();
+      });
       on("EditNet", () => {
         view = "rtl";
         draw();

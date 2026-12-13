@@ -9,6 +9,7 @@ import engine
 import hardware
 import avr_bundle
 import yosys_bundle
+import pnr_bundle
 
 # Reviewed reference edits, independent of the search engine.
 REFERENCES = {
@@ -67,7 +68,8 @@ if __name__ == "__main__":
     yosys_bundle.package(dest / "yosys")
     shutil.copy(engine.ROOT / "node_modules/fflate/umd/index.js",dest / "fflate.js")
     shutil.copy(engine.ROOT / "node_modules/fflate/LICENSE",dest / "fflate-license.txt")
-    for asset in ["dense.js","synthesis-core.js","synthesis-worker.js","synthesis.js","model-reader.js", "ml-core.js", "accelerator.js", "ml-demo.js", "ml.js", "ml-worker.js", "ml.css", "electronics.js", "instruments.js", "avr-image.js", "schematic.js", "board-core.js", "board.js", "inspect.js", "rtl.js", "rtl-core.js", "studio.js", "logic.js", "lab.js", "studio.css", "studio.html"]:
+    pnr_bundle.package(dest / "pnr")
+    for asset in ["fpga-ui.js","fpga-rtl.js","fpga.js","fpga-worker.js","dense.js","synthesis-core.js","synthesis-worker.js","synthesis.js","model-reader.js", "ml-core.js", "accelerator.js", "ml-demo.js", "ml.js", "ml-worker.js", "ml.css", "electronics.js", "instruments.js", "avr-image.js", "schematic.js", "board-core.js", "board.js", "inspect.js", "rtl.js", "rtl-core.js", "studio.js", "logic.js", "lab.js", "studio.css", "studio.html"]:
         shutil.copy(
             engine.ROOT / "web" / asset,
             dest / ("index.html" if asset.endswith("html") else asset),

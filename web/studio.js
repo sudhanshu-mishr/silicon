@@ -852,7 +852,7 @@ if (live) {
   $("info").textContent = "Open editor";
   $("info").onclick = () => location.assign("/");
 }
-view = ["#ml", "#accelerator"].includes(location.hash)
+view = ["#ml", "#accelerator", "#fpga"].includes(location.hash)
   ? "ml"
   : location.hash === "#pcb"
     ? "pcb"

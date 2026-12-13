@@ -579,7 +579,11 @@ const openRTL = (() => {
         return;
       if (!backup) backup = { files, active, sample, top, trace };
       files = incoming;
-      active = incoming["network.sv"] ? "network.sv" : "silicon_tile.sv";
+      active = incoming["board.sv"]
+        ? "board.sv"
+        : incoming["network.sv"]
+          ? "network.sv"
+          : "silicon_tile.sv";
       sample = false;
       top = "tb";
       trace = !incoming["network.sv"];
@@ -621,6 +625,7 @@ const openRTL = (() => {
       $("rtlActions").prepend(restore);
     }
     Synthesis.rtl(files);
+    if (files["board.sv"] && files["axi.sv"]) $("synTop").value = "board_top";
     suggest(false);
     $("rtlFile").replaceChildren(...names().map((n) => new Option(n, n)));
     $("rtlKind").textContent = sample ? "Example" : "My files";

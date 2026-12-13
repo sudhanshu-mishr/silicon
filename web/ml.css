@@ -272,3 +272,22 @@
     display: none;
   }
 }
+#fpView {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+#mlApp #fpStatus {
+  padding: 12px 16px;
+  color: #49339b;
+  background: #efecff;
+  border-radius: 9px;
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 165px;
+  font: 13px/1.5 var(--mono);
+}
+#fpView td button {
+  padding: 6px 10px;
+}

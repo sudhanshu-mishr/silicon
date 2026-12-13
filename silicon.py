@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import avr_bundle
 import yosys_bundle
+import pnr_bundle
 import analysis_rtl
 import engine
 import hardware
@@ -97,6 +98,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply((engine.ROOT / self.path[1:]).read_bytes())
         if self.path == "/ranker.json":
             return self.reply((engine.ROOT / "training/ranker.json").read_bytes())
+        if self.path.startswith("/pnr/"):
+            name = self.path[5:]
+            try:
+                data = pnr_bundle.asset(name)
+            except FileNotFoundError:
+                return self.reply({}, 404)
+            mime = "application/octet-stream" if name.endswith(".bin") else "text/javascript" if name.endswith(".js") else "text/plain"
+            return self.reply(data, mime=mime)
         if self.path.startswith("/yosys/"):
             name = self.path[7:]
             try:
@@ -139,6 +148,10 @@ class Handler(BaseHTTPRequestHandler):
             "/inspect.js": "text/javascript",
             "/rtl.js": "text/javascript",
             "/rtl-core.js": "text/javascript",
+            "/fpga.js": "text/javascript",
+            "/fpga-rtl.js": "text/javascript",
+            "/fpga-ui.js": "text/javascript",
+            "/fpga-worker.js": "text/javascript",
             "/dense.js": "text/javascript",
             "/synthesis.js": "text/javascript",
             "/synthesis-core.js": "text/javascript",
