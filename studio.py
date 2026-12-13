@@ -7,6 +7,7 @@ from pathlib import Path
 
 import engine
 import hardware
+import avr_bundle
 
 # Reviewed reference edits, independent of the search engine.
 REFERENCES = {
@@ -58,7 +59,11 @@ def snapshot(k):
 if __name__ == "__main__":
     dest = Path(sys.argv[1])
     dest.mkdir(parents=True, exist_ok=True)
-    for asset in ["board-core.js", "board.js", "inspect.js", "rtl.js", "rtl-core.js", "studio.js", "logic.js", "lab.js", "studio.css", "studio.html"]:
+    if (engine.ROOT / "node_modules/avr8js").exists():
+        (dest / "avr.js").write_text(avr_bundle.bundle())
+    elif "--recorded" in sys.argv:
+        sys.exit("Run npm ci to install AVR8js.")
+    for asset in ["electronics.js", "instruments.js", "avr-image.js", "schematic.js", "board-core.js", "board.js", "inspect.js", "rtl.js", "rtl-core.js", "studio.js", "logic.js", "lab.js", "studio.css", "studio.html"]:
         shutil.copy(
             engine.ROOT / "web" / asset,
             dest / ("index.html" if asset.endswith("html") else asset),

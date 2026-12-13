@@ -1,17 +1,29 @@
 # Silicon AI · RTL workbench
 
-## PCB Studio · v0.8
+## PCB Studio · v0.9
+
+Open PCB Studio and start with a filter, temperature or moisture project. This release runs entirely in the browser, without remote inference. The following tools extend the original behavioral model.
+
+- **Wire** assigns each installed module's digital signal to a controller GPIO. Supply and ground are shared. Choose among 17 module profiles and enter your own INR prices. Disconnected inputs, conflicting assignments, mismatched rails and excessive modeled direct loads block instrument runs and wiring exports. These preliminary rules are not electrical sign-off.
+- **Instruments** runs the compiled ATmega328P reference kernel on a local [AVR8js](https://github.com/wokwi/avr8js) CPU. A host adapter supplies the decoded whole reading, VALID and RESET. Output faults are applied downstream. Inspect the sampled digital scope, ideal output voltages, modeled active current and CPU cycles for each sample. Power loss suspends the CPU. ESP32 and Pico selections use equivalent AVR slots, without native execution of those architectures. The CSV export uses Review's three-column format.
+- **Optimize** compares eligible controllers at 5, 50 and 500 ms intervals. Enable alternate parts for a larger search. Choose a goal, alarm duty and response deadline. Review the proposed changes before applying. Applied profiles remap GPIOs by slot. Save project retains wiring, part choices and price edits. Export comparison includes all results.
+- **Assumptions** are illustrative. Power uses nominal voltage and duty-weighted currents, assuming two active milliseconds per poll. Response is worst-case polling delay excluding sensor and processing latency. Area is summed module area without clearances. Prices exclude assembly, fabrication, shipping and taxes. Balanced scoring weights normalized power, delay, area and cost at 35%, 30%, 20% and 15%. Pareto results have no competitor as good on every metric and better on at least one. Verify part capabilities and actual measurements independently.
+- **Downloads** include a KiCad module schematic with embedded symbols and named nets, plus C application code. KiCad may warn about the unregistered Silicon library. Connector numbers are logical, with no footprints. The decoded data path is a host interface outside the schematic. Supply the sensor adapter and, for Pico/ESP32, platform I/O and timer functions before linking firmware. No manufacturing or physical hardware validation is implied.
+
+Developer checks use Node 20.19+ and Python 3.10+. Run `npm ci --ignore-scripts`, then `node --test tests/{board,inspect,rtl,electronics}.cjs` in Bash. The optional toolchain checks use KiCad CLI, GCC and AVR GCC. The tracked CPU image was built with AVR GCC 14.2 and avr-libc. Regenerate with `python firmware/build.py` after editing the kernel. The static packaging command below includes the local emulator and its MIT license.
+
+## Original PCB Studio workflow · v0.8
 
 Choose **PCB Studio** or open the studio with the `#pcb` fragment. Everything runs in your browser without an external AI service. Try “Water purifier alarm after 20 L with Arduino Uno, LED and buzzer”.
 
-- **Design** uses a local rule-based parser for filter usage, temperature and soil moisture alarms. Specify whole litres, °C or %. Inspect the generated threshold and components before use. Controller choices are labels on a shared behavioral model. Unrecognized requirements such as a budget or wireless connectivity are ignored. Drag blocks to move them, toggle components and restore missing required blocks.
+- **Design** uses a local rule-based parser for filter usage, temperature and soil moisture alarms. Specify whole litres, °C or %. Inspect the generated threshold and components before use. Operate shares a behavioral model across controller profiles. Unrecognized requirements such as a budget or wireless connectivity are ignored. Drag blocks to move them, toggle components and restore missing required blocks.
 - **Operate** changes sensor readings. For flow, one second represents one minute at the chosen rate. Changing tabs within the studio pauses flow. Service reset clears accumulated litres. The buzzer is visual only.
 - **Faults** activates one fault at a time. Return to normal operation to clear the fault. Power loss freezes the stored flow count. Sensor loss requests an alarm.
 - **Review** checks model behavior, compares changes against a session baseline and exports a Markdown report. For normal-operation observations, import a CSV with the header `reading,led,buzzer` followed by up to 1,000 numeric readings and 0/1 output states. For example, `20,1,0` represents an active LED and silent buzzer at 20 units.
 - **Simulate RTL** runs generated SystemVerilog through Icarus WebAssembly, comparing output logic against model-generated expectations at threshold boundaries under different faults. **Save SystemVerilog** exports the logic and bench together. Use top module `tb` in My RTL. This checks consistency between two implementations of the same specification. The flow reading is supplied externally.
 - **Save project** downloads board settings and positions as JSON. Use **Open project** to reload. Measurements, simulated state and revision baselines are session only.
 
-This preview has no physical pin mapping, firmware emulation, electrical simulation, PCB routing or manufacturing export. A filter service reminder cannot establish water safety. Run `node --test tests/board.cjs tests/inspect.cjs tests/rtl.cjs` for the browser engine regressions.
+The original behavioral model excludes physical pin mapping, firmware emulation, electrical simulation, PCB routing and manufacturing export. A filter service reminder cannot establish water safety. Run `node --test tests/board.cjs tests/inspect.cjs tests/rtl.cjs` for the browser engine regressions.
 
 ## Local design analysis · v0.7
 

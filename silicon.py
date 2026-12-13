@@ -9,6 +9,7 @@ import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+import avr_bundle
 import analysis_rtl
 import engine
 import hardware
@@ -102,11 +103,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({}, 404)
             mime = {".wasm": "application/wasm", ".js": "text/javascript"}
             return self.reply(asset.read_bytes(), mime=mime.get(asset.suffix, "text/plain"))
+        if self.path == "/avr.js" and (engine.ROOT / "node_modules/avr8js").exists():
+            return self.reply(avr_bundle.bundle().encode(), mime="text/javascript")
         if self.path == "/studio":
             return self.reply(
                 (engine.ROOT / "web/studio.html").read_bytes(), mime="text/html"
             )
         types = {
+            "/electronics.js": "text/javascript",
+            "/instruments.js": "text/javascript",
+            "/avr-image.js": "text/javascript",
+            "/schematic.js": "text/javascript",
             "/board.js": "text/javascript",
             "/board-core.js": "text/javascript",
             "/inspect.js": "text/javascript",

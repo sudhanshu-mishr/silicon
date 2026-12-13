@@ -1,5 +1,15 @@
 const PCB = (() => {
-  const B = Board;
+  const B = Board,
+    E = Electronics;
+  const modes = [
+    "Design",
+    "Wire",
+    "Operate",
+    "Instruments",
+    "Faults",
+    "Optimize",
+    "Review",
+  ];
   let promptText = B.profiles.flow.prompt,
     c = B.generate(promptText),
     base = structuredClone(c),
@@ -129,12 +139,16 @@ const PCB = (() => {
       p = B.profiles[c.type],
       svg = $("bdSvg");
     const [x, y] = c.positions.chip;
+    const wiring = E.parts(c);
     svg.innerHTML =
       B.nets(c)
         .map(([id, n, port], i) => {
+          const connection = wiring.find((a) => a.role === id);
+          if (!connection.pin) return "";
+          port = connection.pin;
           const [a, b] = c.positions[id],
             sign = a < x ? -1 : 1,
-            dy = port.endsWith("0") ? -28 : 28;
+            dy = -56 + connection.index * 22.4;
           const elbow = Math.round((a + x) / 2);
           return (
             '<path d="M' +
@@ -191,18 +205,17 @@ const PCB = (() => {
       log("Service reset");
     }
     paint();
+    const a = E.parts(c).find((a) => a.role === id);
     $("bdSelection").textContent =
       labels[id] +
       " · " +
-      B.parts(c)[id] +
-      " · " +
-      (B.nets(c)
-        .find((x) => x[0] === id)
-        ?.slice(1)
-        .join(" / ") || "Controller block");
+      (a
+        ? a.name + " · " + a.signal + " / " + (a.pin || "Open")
+        : c.chip + " · Controller");
   }
   function open() {
     pause();
+    c.lab = E.config(c);
     const p = B.profiles[c.type],
       flow = c.type === "flow";
     $("workspace").innerHTML =
@@ -218,14 +231,12 @@ const PCB = (() => {
       '<div class="between"><h2>' +
       p.name +
       '</h2><div class="row">' +
-      ["Design", "Operate", "Faults", "Review"]
-        .map((k) => btn(k, k, mode === k ? "dark" : ""))
-        .join("") +
+      modes.map((k) => btn(k, k, mode === k ? "dark" : "")).join("") +
       "</div></div>" +
       '<div class="bdGrid"><div class="card bdSurface"><div class="between"><span id="bdStatus"></span><strong id="bdReading"></strong><span id="bdOut"></span></div><svg id="bdSvg" viewBox="0 0 720 425" aria-label="Interactive board layout"></svg><div class="between"><span id="bdSelection"></span><span>' +
       (mode === "Design" ? "Drag blocks to move" : "Select a block") +
       '</span></div></div><div id="bdPanel" class="card pad"></div></div>' +
-      "<p>Logical connections only. Controller names are labels for the same simulation. No physical pin mapping, power analysis or firmware emulation. " +
+      '<div id="bench9"></div><p>Module-level prototype · Operate uses the behavioral model. Instruments executes an AVR reference. Verify hardware separately. ' +
       (flow
         ? "Usage is a maintenance reminder. It cannot determine whether water is safe."
         : "") +
@@ -245,7 +256,7 @@ const PCB = (() => {
         promptText = B.profiles[k].prompt;
         install(B.generate(promptText));
       });
-    for (const k of ["Design", "Operate", "Faults", "Review"])
+    for (const k of modes)
       on(k, () => {
         mode = k;
         open();
@@ -265,6 +276,7 @@ const PCB = (() => {
         const data = JSON.parse(await file.text());
         if (data.version !== 1) throw Error("Unsupported project version.");
         const next = B.validate(data.design);
+        next.lab = E.config({ ...next, lab: data.design.lab });
         if (!$("bdFile")) return;
         promptText = "";
         install(next);
@@ -316,7 +328,19 @@ const PCB = (() => {
         inspect(e.target.dataset.block, true);
     };
     const panel = $("bdPanel");
-    if (mode === "Design") {
+    if (["Wire", "Optimize", "Instruments"].includes(mode)) {
+      instruments(c, mode, value, fault, open);
+    } else if (mode === "Operate" && E.checks(c).length) {
+      panel.innerHTML =
+        "<h2>Resolve wiring first</h2><p>" +
+        esc(E.checks(c).join(" ")) +
+        "</p>" +
+        btn("Repair", "View connections");
+      on("Repair", () => {
+        mode = "Wire";
+        open();
+      });
+    } else if (mode === "Design") {
       const gaps = B.issues(c);
       panel.innerHTML =
         '<h2>Components</h2><label>Controller<select id="bdChip">' +
@@ -345,14 +369,14 @@ const PCB = (() => {
           .join("") +
         "</div><p>" +
         (gaps.join(" ") ||
-          "Required blocks present. Connections update automatically.") +
+          "Required blocks present. Use Wire for pin assignments and parts prices.") +
         "</p>" +
         (gaps.length
           ? btn("Rescue", "Restore missing blocks", "action")
           : btn("Start", "▶  Try operation", "action"));
       $("bdChip").onchange = (e) => {
         c.chip = e.target.value;
-        inspect("chip");
+        open();
       };
       $("bdLimit").onchange = (e) => {
         if (e.target.value && e.target.validity.valid) {
@@ -453,6 +477,11 @@ const PCB = (() => {
     } else {
       const checks = B.verify(c),
         diff = B.compare(base, c);
+      const old = E.config(base);
+      for (const k of ["pins", "choices", "period", "duty", "prices"]) {
+        if (JSON.stringify(old[k]) !== JSON.stringify(c.lab[k]))
+          diff.push(k + " changed");
+      }
       panel.innerHTML =
         "<h2>Model checks</h2>" +
         checks
@@ -510,6 +539,24 @@ const PCB = (() => {
         saveLab(
           "board-review.md",
           B.report(c) +
+            "\n\n## Module pin map and estimated prices\n" +
+            E.parts(c)
+              .map(
+                (a) =>
+                  "- " +
+                  a.name +
+                  " · " +
+                  a.signal +
+                  " → " +
+                  (a.pin || "Open") +
+                  " · ₹" +
+                  a.price,
+              )
+              .join("\n") +
+            "\n" +
+            E.checks(c).join("\n") +
+            "\n\nBoard planning estimates (mW, mA, mm², ms, INR)\n" +
+            JSON.stringify(E.estimate(c)) +
             "\n\n## Changes from baseline\n" +
             (diff.join("\n") || "None") +
             "\n\n## Observation comparison\n" +

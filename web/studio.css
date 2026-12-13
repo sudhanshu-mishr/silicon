@@ -1181,3 +1181,83 @@ dialog p {
     padding: 10px;
   }
 }
+#bench9:empty {
+  display: none;
+}
+#bench9 {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#bench9 .scroll {
+  overflow: auto;
+  max-height: none;
+}
+#bench9 table {
+  font-size: 13px;
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+#bench9 th,
+#bench9 td {
+  text-align: left;
+  padding: 10px 9px;
+  border-bottom: 1px solid var(--line);
+}
+#bench9 th {
+  color: var(--gray);
+  background: var(--paper);
+}
+#bench9 tbody tr:hover {
+  background: #f6f4ff;
+}
+#bench9 input[type="number"] {
+  width: 88px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+}
+#bench9 input[type="range"] {
+  width: 100%;
+  accent-color: var(--purple);
+}
+.stats9 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 12px;
+}
+.stats9 > div {
+  background: var(--paper);
+  padding: 14px;
+  border-radius: 12px;
+}
+.stats9 b {
+  font-size: 18px;
+}
+#bench9 summary {
+  cursor: pointer;
+}
+#bench9 details p {
+  margin-top: 12px;
+}
+#scope9 > * {
+  margin-top: 12px;
+}
+#wave9 {
+  background: #10272a;
+  border-radius: 12px;
+  padding: 12px;
+  color: white;
+  font: 13px var(--mono);
+}
+#wave9 svg {
+  width: 100%;
+}
+#bdPanel .bdFail {
+  line-height: 1.6;
+}
+#board .row button {
+  white-space: nowrap;
+}
