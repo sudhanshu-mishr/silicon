@@ -5,6 +5,7 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 const icons = {
+  pcb: "M3 3h18v18H3zM3 9h6v6h6V9h6M9 3v6m6 6v6",
   rtl: "M4 5h16v14H4zM8 10l3 2-3 2m5 0h3",
   lab: "M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M7 15h10",
   chip: "M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
@@ -30,6 +31,7 @@ const icon = (k) =>
   '"/></svg>';
 const pages = {
   rtl: "My RTL",
+  pcb: "PCB Studio",
   wave: "RTL debugger",
   lab: "ALU lab",
   shield: "Formal checks",
@@ -106,6 +108,7 @@ function stop() {
   if ($("play")) $("play").innerHTML = icon("play");
 }
 async function load(k, page = "wave") {
+  PCB.pause();
   stop();
   releaseLab();
   key = k;
@@ -128,17 +131,21 @@ async function load(k, page = "wave") {
   }
 }
 function draw() {
+  PCB.pause();
   releaseLab();
-  $("export").hidden = view === "lab" || view === "rtl";
+  $("export").hidden = ["lab", "rtl", "pcb"].includes(view);
   if (!live)
-    $("info").textContent =
-      view === "rtl"
-        ? "In browser"
-        : view === "lab"
-          ? "Live model"
-          : "Recorded runs";
+    $("info").textContent = ["rtl", "pcb"].includes(view)
+      ? "In browser"
+      : view === "lab"
+        ? "Live model"
+        : "Recorded runs";
   stop();
   linkList("nav", pages, view, (k) => {
+    if (k === "pcb" || k === "rtl") {
+      view = k;
+      return draw();
+    }
     if (!cache[key]) return load(k === "state" ? "controller" : key, k);
     if (k === "state") load("controller", k);
     else {
@@ -146,9 +153,15 @@ function draw() {
       draw();
     }
   });
-  linkList("designs", designs, view === "rtl" ? null : key, (k) => load(k));
+  linkList(
+    "designs",
+    designs,
+    ["rtl", "pcb"].includes(view) ? null : key,
+    (k) => load(k),
+  );
   $("breadcrumb").textContent = pages[view];
   if (view === "rtl") return openRTL();
+  if (view === "pcb") return PCB.open();
   if (view === "lab") return openLab();
   const ok = fixed[key];
   const title =
@@ -834,5 +847,5 @@ if (live) {
   $("info").textContent = "Open editor";
   $("info").onclick = () => location.assign("/");
 }
-view = "rtl";
+view = location.hash === "#pcb" ? "pcb" : "rtl";
 draw();

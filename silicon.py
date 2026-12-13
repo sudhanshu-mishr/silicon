@@ -107,6 +107,8 @@ class Handler(BaseHTTPRequestHandler):
                 (engine.ROOT / "web/studio.html").read_bytes(), mime="text/html"
             )
         types = {
+            "/board.js": "text/javascript",
+            "/board-core.js": "text/javascript",
             "/inspect.js": "text/javascript",
             "/rtl.js": "text/javascript",
             "/rtl-core.js": "text/javascript",

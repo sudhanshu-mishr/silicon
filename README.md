@@ -1,5 +1,18 @@
 # Silicon AI · RTL workbench
 
+## PCB Studio · v0.8
+
+Choose **PCB Studio** or open the studio with the `#pcb` fragment. Everything runs in your browser without an external AI service. Try “Water purifier alarm after 20 L with Arduino Uno, LED and buzzer”.
+
+- **Design** uses a local rule-based parser for filter usage, temperature and soil moisture alarms. Specify whole litres, °C or %. Inspect the generated threshold and components before use. Controller choices are labels on a shared behavioral model. Unrecognized requirements such as a budget or wireless connectivity are ignored. Drag blocks to move them, toggle components and restore missing required blocks.
+- **Operate** changes sensor readings. For flow, one second represents one minute at the chosen rate. Changing tabs within the studio pauses flow. Service reset clears accumulated litres. The buzzer is visual only.
+- **Faults** activates one fault at a time. Return to normal operation to clear the fault. Power loss freezes the stored flow count. Sensor loss requests an alarm.
+- **Review** checks model behavior, compares changes against a session baseline and exports a Markdown report. For normal-operation observations, import a CSV with the header `reading,led,buzzer` followed by up to 1,000 numeric readings and 0/1 output states. For example, `20,1,0` represents an active LED and silent buzzer at 20 units.
+- **Simulate RTL** runs generated SystemVerilog through Icarus WebAssembly, comparing output logic against model-generated expectations at threshold boundaries under different faults. **Save SystemVerilog** exports the logic and bench together. Use top module `tb` in My RTL. This checks consistency between two implementations of the same specification. The flow reading is supplied externally.
+- **Save project** downloads board settings and positions as JSON. Use **Open project** to reload. Measurements, simulated state and revision baselines are session only.
+
+This preview has no physical pin mapping, firmware emulation, electrical simulation, PCB routing or manufacturing export. A filter service reminder cannot establish water safety. Run `node --test tests/board.cjs tests/inspect.cjs tests/rtl.cjs` for the browser engine regressions.
+
 ## Local design analysis · v0.7
 
 In **My RTL**, start with the included adder and choose **Run & verify**, **Find repairs**, then review a passing edit. Alternatively, upload just examples/counter/counter.sv and choose **Generate testbench → Counter → Generate & run**.

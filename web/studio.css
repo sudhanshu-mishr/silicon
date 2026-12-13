@@ -1014,3 +1014,170 @@ dialog p {
   margin-left: auto;
   font-size: 13px;
 }
+#board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+#board .title {
+  margin: 0;
+}
+#board .row {
+  flex-wrap: wrap;
+}
+#bdPrompt {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+}
+#bdPrompt input {
+  border: none;
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+}
+#bdSamples button {
+  font-size: 12px;
+  background: transparent;
+  padding: 5px 10px;
+  border-radius: 16px;
+}
+#bdSamples {
+  margin-bottom: 10px;
+}
+#bdMsg,
+.bdFail {
+  color: #b23825;
+}
+.bdPass {
+  color: #197250;
+}
+.bdGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(268px, 29%);
+  gap: 16px;
+  align-items: start;
+}
+.bdSurface {
+  background: #0e2527;
+  color: #cdeddd;
+  box-shadow: 0 6px 20px #10262a16;
+}
+.bdSurface .between {
+  font: 12px var(--mono);
+  padding: 17px 20px;
+}
+#bdStatus {
+  color: #bafa8d;
+}
+#bdStatus.warn {
+  color: #ffae86;
+}
+#bdReading {
+  font-size: 18px;
+  color: white;
+}
+#bdSvg {
+  display: block;
+  width: 100%;
+  background:
+    radial-gradient(#2e5351 1px, transparent 1.5px) 0 0/17px 17px,
+    #123638;
+  touch-action: none;
+}
+#bdSvg g {
+  cursor: grab;
+}
+#bdSvg g:active {
+  cursor: grabbing;
+}
+#bdSvg text {
+  font: 600 15px var(--mono);
+  fill: white;
+  text-anchor: middle;
+}
+#bdSvg .bdSilk {
+  font-size: 13px;
+  fill: #c4eadc;
+}
+.bdNet {
+  fill: none;
+  stroke: #68948b;
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.bdNet.high {
+  stroke: #bafa8d;
+  stroke-dasharray: 9 5;
+  animation: bdPulse 1.3s linear infinite;
+}
+.bdNet.broken {
+  stroke: #f69d7c;
+  stroke-dasharray: 4 9;
+}
+@keyframes bdPulse {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bdNet.high {
+    animation: none;
+  }
+}
+#bdPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+}
+#bdPanel > * {
+  margin: 0;
+}
+#bdPanel label {
+  display: grid;
+  gap: 6px;
+}
+#bdPanel select,
+#bdPanel input {
+  width: 100%;
+  accent-color: var(--purple);
+}
+#bdPanel input[type="number"] {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+}
+#bdPanel .bdParts label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+#bdPanel .bdParts input {
+  width: 16px;
+  height: 16px;
+}
+#bdPanel pre {
+  white-space: pre-wrap;
+  font: 12px/1.6 var(--mono);
+  color: var(--gray);
+}
+#board [hidden] {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .bdGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  #bdPrompt {
+    flex-direction: column;
+  }
+  .bdSurface .between {
+    font-size: 10px;
+    padding: 10px;
+  }
+}
