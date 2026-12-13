@@ -291,3 +291,33 @@
 #fpView td button {
   padding: 6px 10px;
 }
+#advOutput,
+.advStack {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.advHero {
+  background: linear-gradient(115deg, #f3efff, #effbf5);
+}
+.advHero .metrics10 {
+  margin-top: 14px;
+}
+.advBar {
+  display: grid;
+  grid-template-columns: 76px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  font: 12px var(--mono);
+}
+.advBar meter {
+  width: 100%;
+  min-width: 0;
+}
+.advBar meter::-webkit-meter-optimum-value {
+  background: #6742d3;
+}
+#advOutput .card {
+  min-width: 0;
+}

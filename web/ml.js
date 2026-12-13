@@ -11,6 +11,7 @@ const MLStudio = (() => {
     "Design search",
     "Accelerator Studio",
     "FPGA lab",
+    "Design advisor",
   ];
   const settings = { limit: 100, reserve: 8, accuracy: 95, goal: "Balanced" };
   const llm = {
@@ -34,7 +35,13 @@ const MLStudio = (() => {
     M.evaluate(model, b, M.csv(model, MLDemo.rows.join("\n"))),
   );
   let section =
-      location.hash === "#fpga" ? 6 : location.hash === "#accelerator" ? 5 : 0,
+      location.hash === "#advisor"
+        ? 7
+        : location.hash === "#fpga"
+          ? 6
+          : location.hash === "#accelerator"
+            ? 5
+            : 0,
     selected = 0,
     precision = 8,
     n = 4,
@@ -119,6 +126,7 @@ const MLStudio = (() => {
     if ($("mlNote")) $("mlNote").textContent = s;
   };
   function stop() {
+    AdvisorUI.stop();
     FPGALab.stop();
     Synthesis.stop();
     clearInterval(play);
@@ -194,7 +202,7 @@ const MLStudio = (() => {
         limits.floor = settings.accuracy;
         runSheet = null;
         verifiedLayers.clear();
-        section = kind === "csv" && section === 5 ? 5 : 0;
+        section = section === 7 ? 7 : kind === "csv" && section === 5 ? 5 : 0;
         open();
       };
       worker.postMessage({
@@ -267,9 +275,16 @@ const MLStudio = (() => {
         ),
       ),
     );
-    [explore, optimize, arrayLab, memory, designSearch, denseStudio, fpgaPage][
-      section
-    ]($("mlPage"));
+    [
+      explore,
+      optimize,
+      arrayLab,
+      memory,
+      designSearch,
+      denseStudio,
+      fpgaPage,
+      advisorPage,
+    ][section]($("mlPage"));
   }
   let denseSamples = M.csv(model, MLDemo.rows.join("\n")),
     includeRows = true,
@@ -282,6 +297,39 @@ const MLStudio = (() => {
     goal: "fast",
     pipe: false,
   };
+  function advisorPage(page) {
+    AdvisorUI.open(page, {
+      model,
+      samples: includeRows ? denseSamples : [],
+      isDemo,
+      select,
+      number,
+      table,
+      stats,
+      fmt,
+      csv: () => $("mlCsv").click(),
+      hasRows: denseSamples.length > 0,
+      enable: () => {
+        includeRows = !includeRows;
+        open();
+      },
+      apply: (r, config) => {
+        Object.assign(design, {
+          bits: r.bits,
+          frac: r.frac,
+          budget: r.lanes,
+          deadline: r.cycles,
+          goal: "fast",
+          pipe: r.pipe,
+          sync: r.sync,
+        });
+        FPGALab.configure(config);
+        lastDense = null;
+        section = 6;
+        open();
+      },
+    });
+  }
   function fpgaPage(page) {
     FPGALab.open(page, {
       model,
@@ -353,6 +401,15 @@ const MLStudio = (() => {
         +d.pipe,
       ) +
       select(
+        "ROM",
+        "Weight ROM",
+        [
+          [0, "Asynchronous"],
+          [1, "Prefetched"],
+        ],
+        +!!d.sync,
+      ) +
+      select(
         "Vectors",
         "Test inputs",
         [
@@ -383,6 +440,7 @@ const MLStudio = (() => {
         budget: +$("mlBudget").value,
         deadline: +$("mlDeadline").value,
         pipe: !!+$("mlPipeline").value,
+        sync: !!+$("mlROM").value,
         goal: $("mlGoal").value,
       });
       includeRows = !!+$("mlVectors").value;
@@ -422,7 +480,7 @@ const MLStudio = (() => {
           layers,
           d.bits,
           d.frac,
-          best,
+          { ...best, sync: d.sync },
           includeRows ? denseSamples : [],
         );
         RTL.validate(project.files);

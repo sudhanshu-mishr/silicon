@@ -75,7 +75,7 @@ const Dense = (() => {
       .reverse()
       .map((v) => (v < 0 ? 2 ** b + v : v).toString(16).padStart(b / 4, "0"))
       .join("");
-  function build(layers, bits, frac, plan, samples = []) {
+  function build(layers, bits, frac, plan, samples = [], trace = null) {
     if (
       ![8, 12, 16].includes(bits) ||
       !Number.isInteger(frac) ||
@@ -143,6 +143,7 @@ const Dense = (() => {
       let a = features,
         f = x;
       for (const l of mapped) {
+        trace?.layer(a, l);
         const q = [],
           ref = [];
         for (let j = 0; j < l.n; j++) {
@@ -165,6 +166,7 @@ const Dense = (() => {
       }
       const prediction = argmax(a),
         float = argmax(f);
+      trace?.result(float, prediction);
       if (prediction === float) agree++;
       if (prediction === label) correct++;
       if (float === label) floatCorrect++;
@@ -183,6 +185,7 @@ const Dense = (() => {
       pipe,
       cycles,
       rom: plan.rom,
+      sync: !!plan.sync,
       activationBytes: Math.ceil((width * 2 * bits) / 8),
       count,
       parameterClips,
@@ -243,7 +246,17 @@ ${layers.map((l, i) => `     ${i}: begin inputs_n=${l.k}; outputs_n=${l.n}; relu
  reg signed [B-1:0] bank0[0:WIDTH-1],bank1[0:WIDTH-1];
  reg signed [47:0] acc;
  reg signed [B-1:0] best;
- wire [LANES*B-1:0] weights=rom[addr];
+${
+  c.sync
+    ? ` // Prime on start, then prefetch the next group during each MAC.
+ reg [LANES*B-1:0] weights;
+ wire [${w(words) - 1}:0] next_word = addr < ${words - 1} ? addr+1'b1 : addr;
+ always @(posedge clk) begin
+   if(!busy && start) weights<=rom[0];
+   else if(busy && state==MAC) weights<=rom[next_word];
+ end`
+    : " wire [LANES*B-1:0] weights=rom[addr];"
+}
 ${Array.from(
   { length: L },
   (

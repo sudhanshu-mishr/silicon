@@ -77,6 +77,7 @@ const FPGALab = (() => {
       " bits · " +
       (design.pipe ? "Registered" : "Direct") +
       " · " +
+      (design.sync ? "Prefetched ROM · " : "Async ROM · ") +
       design.budget +
       ' lane limit</p></div><button id="fpBack">Edit accelerator</button></div>' +
       '<form class="card pad" id="fpForm"><div class="mlFields">' +
@@ -133,7 +134,7 @@ const FPGALab = (() => {
             layers,
             design.bits,
             design.frac,
-            p,
+            { ...p, sync: design.sync },
             samples.slice(0, 1),
           );
           return {
@@ -439,5 +440,5 @@ const FPGALab = (() => {
     form.onchange = form.onsubmit = init;
     init();
   }
-  return { open, stop };
+  return { open, stop, configure: (options) => Object.assign(config, options) };
 })();

@@ -1,5 +1,15 @@
 # Silicon AI · ML, PCB and RTL Studio
 
+## Design advisor · v1.5 preview
+
+Open `/#advisor` or choose ML Studio → Design advisor. The browser searches supported dense classifiers locally. With the demo, 36 signed fixed-point formats × four lane counts × two product stages × two ROM read modes give 576 configurations. A worker evaluates each numeric format once because these schedules share arithmetic. Only the requested shortlist is simulated or synthesized.
+
+- Set limits on float agreement, labeled accuracy, cycles, lanes and logical ROM bytes. If no candidate passes, the advisor reports the smallest independent limit changes where possible. Try 60 cycles with the defaults. Raising the deadline to 63 restores feasibility.
+- Ranking uses the selected metric, then multiplier area proxy, cycles, ROM, agreement, accuracy, score error and product switching. The frontier compares these metrics before board mapping. Multiplier area is lanes × bits². Switching counts product bit changes per lane across MAC groups from zero per input. Neither accounts for routing, clocks, capacitance or physical power.
+- **Replay both in RTL** checks both generated designs against their own fixed-point references. Demo row 43 exposes a class change at 8 bits with 5 fractional bits. The 12-bit selection agrees with the floating reference on all 100 rows, with 97 correct labels. Check saturations and score error separately. Selection data cannot establish held-out performance.
+- **Map 2 designs** compares board resources when a second candidate is available. Prefetch reads the first ROM word at start and advances during MAC cycles. Resource inference depends on synthesis. Open a design in FPGA lab to route it. The UART estimate assumes one fresh input and a full result readout with one status poll, excluding setup and host delays.
+- **Export evidence JSON** captures constraints, rankings, prediction differences and any completed checks for this run. It omits model weights and raw input features. Keep the original model and validation data for replay. Uploaded labeled rows require opt-in. Otherwise the advisor uses six synthetic probes. Labeled evaluation uses up to the first 100 rows, capped at 1,000 output scores.
+
 ## FPGA lab · v1.4 preview
 
 Open `/#fpga` with the demo, or load a supported dense network in Accelerator Studio. All computation stays in the browser. The routing worker downloads the selected device database (~20–27 MB compressed) on demand. Use a desktop browser with WebAssembly and gzip stream support.
