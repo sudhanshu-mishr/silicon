@@ -103,7 +103,7 @@
     <form method="dialog"><button style="float: right">Close</button></form>
     <h2>Verification lab</h2>
     <nav>
-      <button id="graph">Signal graph</button
+      <button id="suite">Regressions</button><button id="graph">Signal graph</button
       ><button id="specs">Test generator</button><button id="lint">Lint</button
       ><button id="assert">Run Verilator</button
       ><button id="retire">RV32 trace</button>
@@ -126,6 +126,16 @@
       </div>
     </div>
     <div id="labResult"></div>
+  </dialog>
+  <dialog id="regression">
+    <form method="dialog"><button style="float:right">Close</button></form>
+    <h2>Regression suite</h2>
+    <p id="suiteIntro"></p>
+    <div class="row">
+      <label>Random seeds<input id="seeds" value="1, 7, 42, 99" /></label>
+      <button class="primary" id="runSuite">Run suite</button>
+    </div>
+    <div id="suiteOut"></div>
   </dialog>
   <dialog id="guide">
     <form method="dialog"><button style="float: right">Close</button></form>

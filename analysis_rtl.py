@@ -14,6 +14,14 @@ def dependencies(files):
     if errors:
         raise ValueError("Elaboration failed: " + ", ".join(errors[:5]))
     edges = set()
+    sites = set()
+
+    def record(node, signals):
+        loc = node.sourceRange.start
+        name = str(c.sourceManager.getFileName(loc))
+        if name in files:
+            for signal in signals:
+                sites.add((signal, name, c.sourceManager.getLineNumber(loc)))
 
     def refs(node):
         names = set()
@@ -51,6 +59,7 @@ def dependencies(files):
                 else:
                     connect(port, other, "output")
         if isinstance(n, sv.AssignmentExpression) and n.syntax is not None:
+            record(n, targets(n.left))
             connect(refs(n.left) - targets(n.left), targets(n.left), "index")
             connect(
                 refs(n.right),
@@ -80,6 +89,7 @@ def dependencies(files):
 
             def writes(a):
                 if isinstance(a, sv.AssignmentExpression):
+                    record(n, targets(a.left))
                     connect(
                         controls,
                         targets(a.left),
@@ -89,4 +99,34 @@ def dependencies(files):
             n.visit(writes)
 
     root.visit(visit)
-    return dict(edges=sorted(edges), roots=[i.name for i in root.topInstances])
+    return dict(
+        edges=sorted(edges),
+        sites=sorted(sites),
+        roots=[i.name for i in root.topInstances],
+    )
+
+
+def upstream(files, signal):
+    """Walk backwards from any root port matching the first failed check."""
+    from collections import defaultdict, deque
+
+    graph = dependencies(files)
+    drivers = defaultdict(set)
+    for src, dst, _ in graph["edges"]:
+        drivers[dst].add(src)
+    paths = {}
+    todo = deque([root + "." + signal] for root in graph["roots"])
+    while todo:
+        path = todo.popleft()
+        if path[-1] in paths:
+            continue
+        paths[path[-1]] = path
+        for node in sorted(drivers[path[-1]]):
+            todo.append(path + [node])
+    ranked = {}
+    for node, file, line in graph["sites"]:
+        if node in paths:
+            key = (file, line)
+            if key not in ranked or len(paths[node]) < len(ranked[key]):
+                ranked[key] = paths[node]
+    return dict(sorted(ranked.items(), key=lambda item: len(item[1])))

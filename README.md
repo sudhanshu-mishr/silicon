@@ -20,6 +20,21 @@ Open http://127.0.0.1:8765 if a browser doesn't launch. Use `python3 silicon.py 
 
 **Only run trusted HDL.** The server listens on loopback. Simulations use temporary directories and timeouts. The core Icarus runner also sets resource limits. Code executes with your user's filesystem permissions. This is not a sandbox. Do not expose the server to a network or use it for untrusted uploads.
 
+## Multi-module debugging and regressions · v0.3
+
+1. Select **pipeline → Debug RTL**. The first failed result is downstream of a register in a different file. With the lab packages installed, the diagnosis follows core.result back to core.execute.value. The execute stage advances during stalls and freezes when it should advance.
+2. Choose **Test on more seeds → Run suite**. The four default seeds each generate 32 cycles with two output checks per cycle. Compare the current and proposed designs on identical stimuli without changing your files. The original bench is replaced only in temporary copies.
+3. Download the JSON report for the source hash, proposed edit, specification, per-seed results, and first mismatches. **Apply & rerun** still runs your original bench. Use **Verify → Regressions** to test your current design separately.
+
+The suite needs a reference specification, available for pipeline, counter and ALU. For imports, first edit the JSON under Test generator. A project can use 1–12 distinct seeds. Fixed stimulus can cause different seeds to produce identical tests, so the suite reports distinct completed baseline traces. Failures are grouped by first failing signal. A missing, extra or changed check signature is an error. Input coverage counts bits observed at both logic levels on completed baseline runs. It does not establish branch coverage or functional correctness.
+
+For a trusted flat project directory with spec.json and tb.sv, run the same checks from the command line. The seeded pipeline has a deliberate fault, so the first command exits 1. The second returns 0 if the candidate passes every generated run. Neither command applies changes.
+
+```sh
+python3 regression.py examples/pipeline --seeds 1 7 42 99
+python3 regression.py examples/pipeline --compare > comparison.json
+```
+
 ## Verification lab · v0.2
 
 Use Python 3.12 for the pinned lab packages and Verilator 5 with timing support. The original Icarus workflow still runs without Python packages. Tested on Linux with Icarus 12.0, Verilator 5.032, cocotb 1.9.2 and pyslang 8.1.0. In the repository, install the full lab once.
@@ -98,7 +113,7 @@ Import /tmp/tb.sv and examples/alu/alu.sv together. Adapt the JSON to your own m
 
 ## How diagnosis works
 
-The engine tries small condition, boundary and operator edits in source order. A five-nearest-neighbor baseline and the fine-tuned classifiers order alternative operator replacements within a line using the expected/actual error patterns. The baseline’s 104 synthetic examples cover eight operator substitutions and thirteen input seeds in a single combinational template. This is a narrow heuristic, with no claimed industrial accuracy.
+The engine tries condition, boundary and operator edits. When Slang resolves the first failing signal, it prioritizes upstream assignments and controls, then falls back to source order. A five-nearest-neighbor baseline and the fine-tuned classifiers order alternative operator replacements within a line using the expected/actual error patterns. The baseline’s 104 synthetic examples cover eight operator substitutions and thirteen input seeds in a single combinational template. This is a narrow heuristic, with no claimed industrial accuracy.
 
 Search stops at the first passing candidate, 64 trials or a 12-second search budget checked between trials. A candidate must reproduce the original cycle, time, signal and expected values for every check. The first mismatch is an observation, not necessarily the root cause. A patch may overfit the stimulus. Review the diff and test independent cases before adoption. There is no formal proof or sign-off.
 
@@ -120,6 +135,6 @@ python3 -m unittest discover -s tests -v
 python3 siliconbench.py
 ```
 
-SiliconBench regenerates operator_faults.jsonl from paired correct and mutated simulations. Each row records the seed, operators and twenty decimal expected/actual pairs. Don't use this training set as a held-out test. The four included demos are smoke tests.
+SiliconBench regenerates operator_faults.jsonl from paired correct and mutated simulations. Each row records the seed, operators and twenty decimal expected/actual pairs. Don't use this training set as a held-out test. The five included demos are smoke tests.
 
 The Python standard library serves a static HTML/CSS/JavaScript client. engine.py runs Icarus and reads VCD, ranker.py scores substitutions, and silicon.py serves the UI and local model adapter. No telemetry or remote assets.

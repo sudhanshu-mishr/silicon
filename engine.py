@@ -215,27 +215,45 @@ def diagnose(files, top, bench):
     if result["status"] != "fail":
         return result
     priorities = votes(result["checks"])
+    import analysis_rtl
+
+    design = {k: v for k, v in files.items() if k != bench}
+    signal = next(c["name"] for c in result["checks"] if not c["ok"])
+    try:
+        ranked = analysis_rtl.upstream(design, signal)
+    except (ValueError, RuntimeError, AttributeError, TypeError):
+        ranked = {}
+    result["rankedLines"] = len(ranked)
     started = time.monotonic()
-    for name, src in files.items():
-        if name == bench:
+    sources = {n: s.split("\n") for n, s in design.items()}
+    order = dict.fromkeys(
+        [
+            *ranked,
+            *((n, i + 1) for n, lines in sources.items() for i in range(len(lines))),
+        ]
+    )
+    for name, number in order:
+        lines = sources[name]
+        i = number - 1
+        if i < 0 or i >= len(lines):
             continue
-        lines = src.split("\n")
-        for i, line in enumerate(lines):
-            for replacement, reason in sorted(
-                mutations(line), key=lambda edit: -priorities.get(edit[1], 0)
-            ):
-                if result["attempts"] >= 64 or time.monotonic() - started > 12:
-                    return result
-                result["attempts"] += 1
-                edited = "\n".join(lines[:i] + [replacement] + lines[i + 1 :])
-                trial = simulate({**files, name: edited}, top, False)
-                if trial["status"] == "pass" and signature(trial) == signature(result):
-                    result["patch"] = dict(
-                        file=name,
-                        line=i + 1,
-                        before=line,
-                        after=replacement,
-                        reason=reason,
-                    )
-                    return result
+        line = lines[i]
+        for replacement, reason in sorted(
+            mutations(line), key=lambda edit: -priorities.get(edit[1], 0)
+        ):
+            if result["attempts"] >= 64 or time.monotonic() - started > 12:
+                return result
+            result["attempts"] += 1
+            edited = "\n".join(lines[:i] + [replacement] + lines[i + 1 :])
+            trial = simulate({**files, name: edited}, top, False)
+            if trial["status"] == "pass" and signature(trial) == signature(result):
+                result["patch"] = dict(
+                    path=ranked.get((name, number), []),
+                    file=name,
+                    line=i + 1,
+                    before=line,
+                    after=replacement,
+                    reason=reason,
+                )
+                return result
     return result

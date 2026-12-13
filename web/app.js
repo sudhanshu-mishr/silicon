@@ -422,6 +422,7 @@ function show() {
         patch.line +
         "</span></div><p>" +
         esc(patch.reason) +
+        (patch.path?.length > 1 ? '<br>Traced upstream · ' + esc(patch.path.join(" ← ")) : "") +
         '.</p><pre class="diff"><span class="fail">− ' +
         esc(patch.before.trim()) +
         '</span><span class="pass">+ ' +
@@ -448,6 +449,7 @@ function show() {
         },
         "primary",
       );
+      if (p.spec || config.specs[key]) button("details","Test on more seeds",openSuite);
     } else if (attempts === undefined)
       button("details", "Search for a fix", () => run(true), "primary");
     else
@@ -871,4 +873,78 @@ for (const m of [
   $(m).onclick = () => lab(m);
 $("lab").oncancel = (e) => {
   if (busy) e.preventDefault();
+};
+
+function openSuite() {
+  $("lab").close();
+  $("suiteOut").replaceChildren();
+  const ready = p.spec || config.specs[key];
+  $("suiteIntro").textContent = ready
+    ? (result?.patch ? "Compare current RTL and the proposed edit" : "Test current RTL") +
+      " using the Test generator specification. The original bench stays unchanged. Enter up to 12 distinct seeds."
+    : "This project needs a reference specification. Edit and save it under Verify → Test generator, or choose the pipeline, counter or alu demo.";
+  $("runSuite").hidden = !ready;
+  $("seeds").parentElement.hidden = !ready;
+  $("regression").showModal();
+}
+$("suite").onclick = openSuite;
+$("regression").oncancel = (e) => { if (busy) e.preventDefault(); };
+$("seeds").oninput = () => $("suiteOut").replaceChildren();
+
+function renderSuite(report) {
+  const {runs, coverage, groups, unique, patch} = report;
+  const target = patch ? "candidate" : "current";
+  const selected = runs.filter(r=>r.variant===target);
+  const passed = selected.filter(r=>r.status==="pass").length;
+  const out = $("suiteOut");
+  out.innerHTML = '<hr><div class="row"><b class="'+(passed===selected.length?'pass':'fail')+'">'+
+    passed+' / '+selected.length+' '+target+' runs passed</b><span class="spacer"></span>'+
+    unique+' distinct completed baseline traces</div>';
+  for(const g of groups) {
+    const summary=document.createElement("p");
+    summary.textContent=g.variant+" · "+g.label+" · seeds "+g.seeds.join(", ");
+    out.append(summary);
+  }
+  const table=document.createElement("table");
+  table.innerHTML="<tr><th>Seed</th><th>Design</th><th>Status</th><th>Checks</th><th>First mismatch</th></tr>";
+  for(const r of runs){
+    const c=r.first;
+    const tr=table.insertRow();
+    for(const v of [r.seed,r.variant,r.status,r.checks,c?c.name+" @ "+c.time+" ns · expected "+c.expected+", got "+c.actual:"—"]){
+      tr.insertCell().textContent=v;
+    }
+    tr.cells[2].className=r.status;
+    if(r.detail){
+      const details=document.createElement("details");
+      details.innerHTML="<summary>Log</summary><pre>"+esc(r.detail)+"</pre>";
+      tr.cells[4].append(details);
+    }
+  }
+  out.append(table);
+  const bits=coverage.reduce((n,c)=>n+c.width,0);
+  const hit=bits-coverage.reduce((n,c)=>n+c.missing.length,0);
+  out.insertAdjacentHTML("beforeend",'<hr><b>Input coverage · '+hit+' / '+bits+' bits</b><p>Counts bits driven to both 0 and 1 across completed baseline tests. This measures stimulus only.</p>');
+  for(const c of coverage){
+    const row=document.createElement("div");
+    row.className="row bin";
+    row.innerHTML="<code>"+esc(c.name)+'</code><progress max="'+c.width+'" value="'+(c.width-c.missing.length)+'"></progress><span>'+c.distinct+' values'+(c.missing.length?" · unexercised bits "+c.missing.join(", "):"")+"</span>";
+    out.append(row);
+  }
+  button("suiteOut","Download JSON report",()=>download("regression.json",JSON.stringify(report,null,2)));
+}
+
+$("runSuite").onclick=async()=>{
+  const out=$("suiteOut");
+  lock(true);
+  out.textContent="Running Icarus simulations…";
+  try {
+    const seeds=$("seeds").value.split(",").map(n=>{
+      if(!/^\d+$/.test(n.trim())) throw Error("Enter comma-separated integer seeds.");
+      return Number(n);
+    });
+    const report=await api("regression",{files:p.files,bench:p.bench,top:p.top,
+      spec:p.spec?JSON.parse(p.spec):config.specs[key],seeds,patch:result?.patch});
+    renderSuite(report);
+  }catch(e){out.textContent=e.message;}
+  finally{lock(false);}
 };

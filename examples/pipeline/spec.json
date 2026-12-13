@@ -1,0 +1,18 @@
+{
+  "module": "core",
+  "clock": "clk",
+  "inputs": {"reset": 1, "stall": 1, "data_in": 8},
+  "outputs": {"stage": 8, "result": 8},
+  "reference": {
+    "stage": "0 if reset else stage if stall else data_in",
+    "result": "0 if reset else result if stall else stage+1"
+  },
+  "stimulus": [
+    {"reset":1,"stall":0},
+    {"reset":0,"stall":0,"data_in":42},
+    {"reset":0,"stall":1,"data_in":11},
+    {"reset":0,"stall":0,"data_in":255},
+    {"reset":0,"stall":0,"data_in":0}
+  ],
+  "cycles": 32
+}

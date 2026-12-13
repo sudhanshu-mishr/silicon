@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import analysis_rtl
 import engine
+import regression
 import verification
 
 MODEL = os.getenv("SILICON_MODEL", "qwen2.5-coder:1.5b")
@@ -110,6 +111,16 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/ask":
                 return self.reply(ask(data))
             files, top = data["files"], data["top"]
+            if self.path == "/api/regression":
+                return self.reply(
+                    regression.run(
+                        files,
+                        data["bench"],
+                        data["spec"],
+                        data["seeds"],
+                        data.get("patch"),
+                    )
+                )
             if self.path == "/api/lab":
                 mode = data["mode"]
                 if mode == "generate":
