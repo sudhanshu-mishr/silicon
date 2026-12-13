@@ -93,6 +93,8 @@ class Handler(BaseHTTPRequestHandler):
             name + ".json" for name in engine.examples()
         }:
             return self.reply((engine.ROOT / self.path[1:]).read_bytes())
+        if self.path == "/ranker.json":
+            return self.reply((engine.ROOT / "training/ranker.json").read_bytes())
         if self.path.startswith("/icarus/"):
             root = (engine.ROOT / "node_modules/iverilog-wasm").resolve()
             asset = (root / self.path[len("/icarus/"):]).resolve()
@@ -105,6 +107,7 @@ class Handler(BaseHTTPRequestHandler):
                 (engine.ROOT / "web/studio.html").read_bytes(), mime="text/html"
             )
         types = {
+            "/inspect.js": "text/javascript",
             "/rtl.js": "text/javascript",
             "/rtl-core.js": "text/javascript",
             "/studio.js": "text/javascript",

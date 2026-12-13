@@ -1,5 +1,17 @@
 # Silicon AI · RTL workbench
 
+## Local design analysis · v0.7
+
+In **My RTL**, start with the included adder and choose **Run & verify**, **Find repairs**, then review a passing edit. Alternatively, upload just examples/counter/counter.sv and choose **Generate testbench → Counter → Generate & run**.
+
+- **Generate testbench** creates editable SystemVerilog from simple literal-width input/output ports up to 64 bits each. Choose unsigned two-input arithmetic or logic, or a rising-edge up counter. Confirm the displayed contract, especially output order, reset polarity and enable. Only the first output is checked. Small combinational designs use every input combination up to eight total input bits. Larger designs use 64 vectors. Stimulus only prints observations.
+- **Architecture** maps the selected top and its instantiated modules. Click a node to see port bindings, assignments and source. Static parsing supports common ANSI and legacy declarations and simple named, positional and wildcard connections. Macros, generate elaboration, interfaces and complex expressions can be missed. Display limits are 16 levels and 128 nodes.
+- **Failure tracing** follows the first failed CHECK signal through assignments and ports. These are potential dependencies, not proof of causality. Use the signal name as the CHECK label.
+- **Find repairs** explores up to 16 single edits to modules beneath the selected testbench. The local bitwise classifier in training/ranker.json prioritizes substitutions using features of incorrect values. Rebuild the weights with Python, NumPy and training/train.py. Other trials use structural heuristics. No model service or external AI key is used. Candidates must pass with matching CHECK counts, cycle, time, signal and expected values. Apply explicitly, rerun and optionally undo. Always review the patch and use independent tests.
+- **Test the bench** injects temporary changes into a passing design and reports detected, surviving and inconclusive trials. Survivors can represent equivalent logic or a gap in the bench. Each trial has a three-second deadline and new trials stop after 30 seconds. Results are sampled, not a coverage guarantee. Save the report for trial details.
+
+Run `node --test tests/rtl.cjs tests/inspect.cjs` after installing the pinned dependency for development. The hosted version needs no installation.
+
 ## Browser simulation · v0.6
 
 Open **My RTL** on the hosted preview. No installation, cloud simulation service, API key or paid license is needed. The browser runs Icarus Verilog 12 in a WebAssembly worker. Source files and results stay in the tab. Download edits before refreshing.

@@ -10,7 +10,250 @@ const openRTL = (() => {
     job = 0,
     message = "";
   const names = () => Object.keys(files);
+
+  let tool = "",
+    undo,
+    notice = "";
+  function toolsPanel() {
+    const box = $("analysis");
+    if (!box) return;
+    box.replaceChildren();
+    const failed = result?.status === "Failed";
+    $("tryEdits").textContent = failed ? "Find repairs" : "Test the bench";
+    $("tryEdits").hidden = !(
+      result?.checks.length &&
+      (failed || result.status === "Passed")
+    );
+    $("undoEdit").hidden = !undo;
+    $("analysisNote").textContent = notice;
+    if (!tool && !result?.bad.length && !result?.study) return;
+    try {
+      const mods = Inspect.parse(files);
+      const root = mods.get(top);
+      function jump(parent, target, label) {
+        const b = document.createElement("button");
+        b.textContent = label;
+        b.onclick = () => showFile(target.file, target.line);
+        parent.append(b);
+        return b;
+      }
+      if (tool === "bench") {
+        box.innerHTML =
+          '<div class="row"><label>Design <select id="dutSelect"></select></label><label>Expected behavior <select id="behavior"></select></label><button class="action" id="makeBench">Generate &amp; run</button></div><p id="contract"></p>';
+        const choices = [...mods.values()].filter((m) => m.ports.length);
+        if (!choices.length)
+          throw Error("Add a module with input and output declarations first.");
+        for (const m of choices) $("dutSelect").add(new Option(m.name, m.name));
+        if (root?.ports.length) $("dutSelect").value = top;
+        for (const name of ["Stimulus", ...Object.keys(Inspect.ops), "Counter"])
+          $("behavior").add(
+            new Option(name === "Stimulus" ? "Stimulus only" : name, name),
+          );
+        function contract() {
+          const m = mods.get($("dutSelect").value),
+            mode = $("behavior").value;
+          const ins = m.ports
+            .filter((p) => p.dir === "input")
+            .map((p) => p.name);
+          const out = m.ports.find((p) => p.dir === "output")?.name;
+          $("contract").textContent =
+            mode === "Stimulus"
+              ? "Drive inputs and observe outputs. No correctness claim."
+              : mode === "Counter"
+                ? "Check " +
+                  out +
+                  " as a rising-edge up counter with reset to zero, active low for rst_n or reset_n, optional active-high enable."
+                : "Check unsigned " +
+                  out +
+                  " = " +
+                  ins.join(" " + Inspect.ops[mode] + " ") +
+                  " at the output width. Other outputs are unchecked.";
+        }
+        $("dutSelect").onchange = $("behavior").onchange = contract;
+        contract();
+        $("makeBench").onclick = () => {
+          try {
+            if (mods.has("silicon_tb") || Object.hasOwn(files, "silicon_tb.sv"))
+              throw Error(
+                "Remove the previous silicon_tb.sv before regenerating.",
+              );
+            const code = Inspect.bench(
+              mods.get($("dutSelect").value),
+              $("behavior").value,
+            );
+            const next = { ...files, "silicon_tb.sv": code };
+            RTL.validate(next);
+            files = next;
+            active = "silicon_tb.sv";
+            top = "silicon_tb";
+            sample = false;
+            tool = "";
+            refresh(false);
+            run(false);
+          } catch (e) {
+            $("contract").textContent = e.message;
+          }
+        };
+        return;
+      }
+      if (!root)
+        throw Error("Select a recognized top module to inspect its hierarchy.");
+      if (tool === "map") {
+        box.innerHTML =
+          '<p>Instance hierarchy · Select a block to open its source and port connections. Static view of common module syntax, up to 128 instances.</p><div id="moduleMap"></div><div id="ports"></div>';
+        for (const { m, path, depth, via } of Inspect.tree(root)) {
+          const b = jump(
+            $("moduleMap"),
+            m,
+            (depth ? "↳ " : "") +
+              path +
+              "  ·  " +
+              m.name +
+              "  ·  " +
+              m.file +
+              ":" +
+              m.line,
+          );
+          b.style.marginLeft = depth * 22 + "px";
+          b.onclick = () => {
+            showFile(m.file, m.line);
+            $("ports").replaceChildren();
+            for (const p of m.ports) {
+              const el = document.createElement("code");
+              el.textContent =
+                p.dir +
+                " " +
+                p.width +
+                " " +
+                p.name +
+                (via ? " ↔ " + (via.links.get(p.name) || "open") : "");
+              $("ports").append(el);
+            }
+            for (const d of m.defs.slice(0, 32))
+              jump($("ports"), d, d.lhs + " ← " + d.rhs.trim().slice(0, 90));
+          };
+        }
+        return;
+      }
+      if (result?.bad.length) {
+        const route = Inspect.cone(root, result.bad[0].signal);
+        const label = document.createElement("p");
+        label.textContent = route.length
+          ? "First mismatch · possible drivers in source order. Select a step to inspect it."
+          : "No static path for this check label. Try a repair search across instantiated modules.";
+        box.append(label);
+        for (const d of route.slice(0, 12))
+          jump(box, d, d.label + " · " + d.file + ":" + d.line);
+      }
+      if (result?.study) {
+        const { results, repair, total } = result.study;
+        const count = (v) => results.filter((r) => r.verdict === v).length;
+        const title = document.createElement("h2");
+        title.textContent =
+          (repair
+            ? count("Candidate") +
+              (count("Candidate") === 1 ? " passing edit" : " passing edits")
+            : count("Detected") +
+              " detected · " +
+              count("Survived") +
+              " survived") +
+          " · " +
+          count("Inconclusive") +
+          " inconclusive · " +
+          results.length +
+          "/" +
+          total +
+          " tried";
+        const desc = document.createElement("p");
+        desc.textContent = repair
+          ? "Candidates match the existing tests. Review the change and add independent cases before trusting it."
+          : "Survivors may indicate missing checks or equivalent logic. Add a case that distinguishes the edit and run again.";
+        box.append(title, desc);
+        for (const e of results) {
+          const row = document.createElement("div");
+          row.className = "row trialRow";
+          jump(row, e, e.file + ":" + e.line + " · " + e.module);
+          const change = document.createElement("code");
+          change.textContent = e.from + " → " + (e.to || "(remove)");
+          const status = document.createElement("strong");
+          status.textContent =
+            e.verdict + (e.preferred ? " · tried first by model" : "");
+          row.append(change, status);
+          if (e.verdict === "Candidate") {
+            const apply = document.createElement("button");
+            apply.textContent = "Apply & rerun";
+            apply.className = "action";
+            apply.onclick = () => {
+              const next = Inspect.apply(files, e);
+              undo = { file: e.file, before: files[e.file] };
+              files = next;
+              sample = false;
+              active = e.file;
+              refresh(false);
+              showFile(e.file, e.line);
+              run(false);
+            };
+            row.append(apply);
+          }
+          box.append(row);
+        }
+      }
+    } catch (e) {
+      box.textContent = e.message;
+    }
+  }
+  async function study() {
+    if (busy || !result) return;
+    const id = ++job;
+    tool = "";
+    busy = true;
+    notice = "Preparing trials…";
+    toolsPanel();
+    lock();
+    try {
+      const baseline = result,
+        root = Inspect.parse(files).get(top);
+      if (!root) throw Error("Choose the testbench top module first.");
+      const ranker = baseline.bad.length
+        ? await fetch("./ranker.json")
+            .then((r) => r.json())
+            .catch(() => null)
+        : null;
+      if (id !== job) return;
+      baseline.study = await Inspect.experiment(
+        files,
+        root,
+        baseline,
+        async (next) => {
+          if (id !== job) throw Error("Stopped.");
+          const opts = RTL.options(next, top, false);
+          opts.timeoutMs = 3000;
+          return RTL.analyze(await engine.run(opts));
+        },
+        (i, n) => {
+          notice = "Simulating temporary change " + i + " of " + n + "…";
+          if ($("analysisNote")) $("analysisNote").textContent = notice;
+        },
+        ranker?.models,
+      );
+      if (id === job) notice = "";
+    } catch (e) {
+      if (id === job) notice = e.message;
+    } finally {
+      if (id === job) {
+        busy = false;
+        if ($("rtlCode")) {
+          toolsPanel();
+          lock();
+        }
+      }
+    }
+  }
+
   function reset() {
+    tool = "";
+    notice = "";
+
     result = null;
     message = "";
     if ($("rtlOutput")) output();
@@ -75,6 +318,7 @@ const openRTL = (() => {
       lock();
       for (const f of list) next[f.name] = await f.text();
       RTL.validate(next);
+      undo = null;
       files = next;
       sample = false;
       active = list[0].name;
@@ -107,6 +351,8 @@ const openRTL = (() => {
   }
   async function run(compileOnly) {
     if (busy) return;
+    tool = "";
+    notice = "";
     const id = ++job;
     busy = true;
     result = null;
@@ -155,6 +401,7 @@ const openRTL = (() => {
     }
   }
   function output() {
+    toolsPanel();
     const area = $("rtlOutput");
     area.replaceChildren();
     $("rtlTrace").replaceChildren();
@@ -211,7 +458,15 @@ const openRTL = (() => {
       saveLab(
         "simulation.json",
         JSON.stringify(
-          { top, sources: names(), status, ms, checks, log },
+          {
+            top,
+            sources: names(),
+            status,
+            ms,
+            checks,
+            log,
+            study: result.study,
+          },
           null,
           2,
         ),
@@ -317,6 +572,7 @@ const openRTL = (() => {
  <div class="card bar" id="rtlActions"><label>Top module &nbsp;<input id="rtlTop" list="rtlMods" placeholder="Auto" autocomplete="off"></label><datalist id="rtlMods"></datalist>
  <label><input type="checkbox" id="rtlDump"> Auto VCD</label><div class="grow"></div>
  <button id="rtlStop" hidden>Stop</button><button id="rtlCompile">Compile</button><button id="rtlRun" class="action">▶ &nbsp; Run &amp; verify</button></div>
+ <div class="card pad" id="inspector"><div class="row"><h2>Design analysis</h2><div class="grow"></div><button id="genPanel">Generate testbench</button><button id="mapPanel">Architecture</button><button id="tryEdits" class="dark"></button><button id="undoEdit">Undo repair</button></div><p id="analysisNote" role="status"></p><div id="analysis"></div></div>
  <div class="grid"><div class="card"><div class="bar"><span id="rtlKind"></span><select aria-label="Source file" id="rtlFile"></select><div class="grow"></div><button id="rtlAdd">+ New</button><button id="rtlSave">Save</button><button id="rtlRemove">Remove</button></div>
  <div id="rtlEdit"><pre id="rtlLines"></pre><textarea id="rtlCode" wrap="off" aria-label="RTL editor" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="Drop files here or create a source file"></textarea></div></div>
  <div class="card"><div class="bar between"><h2>Results</h2><span id="rtlStatus" class="badge" role="status"></span></div><div id="rtlOutput" class="pad"></div></div></div>
@@ -331,6 +587,23 @@ const openRTL = (() => {
     showFile(active);
     output();
     lock();
+    for (const [id, name] of [
+      ["genPanel", "bench"],
+      ["mapPanel", "map"],
+    ]) {
+      $(id).onclick = () => {
+        tool = tool === name ? "" : name;
+        toolsPanel();
+      };
+    }
+    $("tryEdits").onclick = study;
+    $("undoEdit").onclick = () => {
+      files[undo.file] = undo.before;
+      active = undo.file;
+      undo = null;
+      refresh(false);
+      run(false);
+    };
     $("rtlUpload").onclick = () => $("rtlPick").click();
     $("rtlPick").onchange = (e) => {
       upload([...e.target.files]);
@@ -359,6 +632,7 @@ const openRTL = (() => {
         if (Object.hasOwn(next, n)) throw Error("Filename already exists.");
         next[n] = "";
         RTL.validate(next);
+        undo = null;
         files = next;
         sample = false;
         active = n;
@@ -370,6 +644,7 @@ const openRTL = (() => {
     };
     $("rtlRemove").onclick = () => {
       if (active && confirm("Remove " + active + " from this workspace?")) {
+        undo = null;
         delete files[active];
         active = names()[0];
         refresh();
@@ -377,6 +652,7 @@ const openRTL = (() => {
     };
     $("rtlSave").onclick = () => saveLab(active, files[active]);
     $("rtlCode").oninput = (e) => {
+      undo = null;
       files[active] = e.target.value;
       $("rtlLines").textContent = e.target.value
         .split("\n")
@@ -394,6 +670,7 @@ const openRTL = (() => {
       engine?.terminate();
       engine = null;
       busy = false;
+      notice = "Stopped.";
       message = "Stopped.";
       lock();
       output();

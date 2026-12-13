@@ -963,3 +963,54 @@ dialog p {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+#analysis:empty,
+#analysisNote:empty {
+  display: none;
+}
+#analysis {
+  max-height: 340px;
+  overflow: auto;
+  padding: 2px;
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  flex-direction: column;
+}
+#analysis button {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+#analysis label {
+  font-size: 13px;
+}
+#moduleMap {
+  border-left: 2px solid #c5baf9;
+  display: grid;
+  gap: 6px;
+  padding-left: 10px;
+}
+#moduleMap button {
+  width: fit-content;
+  background: #f5f3ff;
+  color: #5539ae;
+  font-family: var(--mono);
+}
+#ports {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#analysis code {
+  background: #f2f4f8;
+  padding: 6px;
+  border-radius: 5px;
+}
+.trialRow {
+  width: 100%;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.trialRow strong {
+  margin-left: auto;
+  font-size: 13px;
+}
