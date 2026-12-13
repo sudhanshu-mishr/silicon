@@ -53,12 +53,12 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(data, bytes):
             data = json.dumps(data).encode()
         self.send_response(status)
-        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Type", mime if mime.startswith("application/") else mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.send_header(
             "Content-Security-Policy",
-            "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+            "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
         )
         self.end_headers()
         self.wfile.write(data)
@@ -93,11 +93,20 @@ class Handler(BaseHTTPRequestHandler):
             name + ".json" for name in engine.examples()
         }:
             return self.reply((engine.ROOT / self.path[1:]).read_bytes())
+        if self.path.startswith("/icarus/"):
+            root = (engine.ROOT / "node_modules/iverilog-wasm").resolve()
+            asset = (root / self.path[len("/icarus/"):]).resolve()
+            if not asset.is_relative_to(root) or not asset.is_file():
+                return self.reply({}, 404)
+            mime = {".wasm": "application/wasm", ".js": "text/javascript"}
+            return self.reply(asset.read_bytes(), mime=mime.get(asset.suffix, "text/plain"))
         if self.path == "/studio":
             return self.reply(
                 (engine.ROOT / "web/studio.html").read_bytes(), mime="text/html"
             )
         types = {
+            "/rtl.js": "text/javascript",
+            "/rtl-core.js": "text/javascript",
             "/studio.js": "text/javascript",
             "/logic.js": "text/javascript",
             "/lab.js": "text/javascript",

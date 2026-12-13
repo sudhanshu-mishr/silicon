@@ -5,6 +5,7 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 const icons = {
+  rtl: "M4 5h16v14H4zM8 10l3 2-3 2m5 0h3",
   lab: "M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M7 15h10",
   chip: "M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
   wave: "M2 12h4l3-9 5 18 3-9h5",
@@ -28,6 +29,7 @@ const icon = (k) =>
   icons[k] +
   '"/></svg>';
 const pages = {
+  rtl: "My RTL",
   wave: "RTL debugger",
   lab: "ALU lab",
   shield: "Formal checks",
@@ -127,20 +129,26 @@ async function load(k, page = "wave") {
 }
 function draw() {
   releaseLab();
-  $("export").hidden = view === "lab";
+  $("export").hidden = view === "lab" || view === "rtl";
   if (!live)
-    $("info").textContent = view === "lab" ? "Live model" : "Recorded runs";
+    $("info").textContent =
+      view === "rtl"
+        ? "In browser"
+        : view === "lab"
+          ? "Live model"
+          : "Recorded runs";
   stop();
   linkList("nav", pages, view, (k) => {
-    if (!cache[key]) return;
+    if (!cache[key]) return load(k === "state" ? "controller" : key, k);
     if (k === "state") load("controller", k);
     else {
       view = k;
       draw();
     }
   });
-  linkList("designs", designs, key, (k) => load(k));
+  linkList("designs", designs, view === "rtl" ? null : key, (k) => load(k));
   $("breadcrumb").textContent = pages[view];
+  if (view === "rtl") return openRTL();
   if (view === "lab") return openLab();
   const ok = fixed[key];
   const title =
@@ -819,11 +827,12 @@ $("export").onclick = () => {
 $("about").innerHTML = icon("info") + "About the studio";
 $("about").onclick = $("info").onclick = () => {
   $("message").innerHTML =
-    "<h2>Silicon AI · Preview</h2><p>Edit logic and exhaustively check operand pairs in the live ALU lab. For waveform playback, press Space to play or pause and use the arrow keys to jump between checks.</p><p>Explore recorded Icarus and Yosys results for six example designs. Apply fix switches to a measured run of the repaired design. No server executes uploaded code in this preview.</p><p>Use the local editor for custom RTL, fresh simulations, SAT comparison, and optional Ollama suggestions. Reloading discards preview changes.</p>";
+    "<h2>Silicon AI · Preview</h2><p>Edit logic and exhaustively check operand pairs in the live ALU lab. For waveform playback, press Space to play or pause and use the arrow keys to jump between checks.</p><p>Explore recorded Icarus and Yosys results for six example designs. Apply fix switches to a measured run of the repaired design. No server executes uploaded code in this preview.</p><p>Use My RTL for in-browser simulation. SAT comparison and optional Ollama suggestions require the local editor. Reloading discards preview changes.</p>";
   $("dialog").showModal();
 };
 if (live) {
   $("info").textContent = "Open editor";
   $("info").onclick = () => location.assign("/");
 }
-load("pipeline");
+view = "rtl";
+draw();

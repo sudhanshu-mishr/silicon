@@ -58,12 +58,20 @@ def snapshot(k):
 if __name__ == "__main__":
     dest = Path(sys.argv[1])
     dest.mkdir(parents=True, exist_ok=True)
-    for asset in ["studio.js", "logic.js", "lab.js", "studio.css", "studio.html"]:
+    for asset in ["rtl.js", "rtl-core.js", "studio.js", "logic.js", "lab.js", "studio.css", "studio.html"]:
         shutil.copy(
             engine.ROOT / "web" / asset,
             dest / ("index.html" if asset.endswith("html") else asset),
         )
+    runtime = engine.ROOT / "node_modules/iverilog-wasm"
+    if runtime.exists():
+        shutil.copytree(runtime, dest / "icarus", dirs_exist_ok=True)
+    elif "--recorded" in sys.argv:
+        sys.exit("Run npm ci to install the browser simulator before packaging.")
     for k in REFERENCES:
+        if "--recorded" in sys.argv:
+            shutil.copy(engine.ROOT / "samples" / (k + ".json"), dest)
+            continue
         data = snapshot(k)
         (dest / (k + ".json")).write_text(json.dumps(data, separators=(",", ":")))
         print(k, [r["formal"]["status"] for r in data], flush=True)

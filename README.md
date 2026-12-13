@@ -1,6 +1,21 @@
-# Silicon AI · Local RTL workbench
+# Silicon AI · RTL workbench
 
-Run a Verilog testbench, inspect its first reported mismatch and try a one-line repair in a temporary copy. This Linux alpha runs on a CPU. No account, API key, paid EDA license, build step or subscription is needed.
+## Browser simulation · v0.6
+
+Open **My RTL** on the hosted preview. No installation, cloud simulation service, API key or paid license is needed. The browser runs Icarus Verilog 12 in a WebAssembly worker. Source files and results stay in the tab. Download edits before refreshing.
+
+1. Upload a design and its self-checking bench together, or drag them into the workspace. The first upload replaces the adder example. Later uploads add files. Compile order follows selection order. Include headers by basename. Use up to 32 flat UTF-8 files (1 MiB total) with lowercase .v, .sv, .vh, .svh, .mem, .hex or .dat extensions.
+2. Confirm the top module. Use **Compile** for syntax and elaboration, or **Run & verify** with a testbench. Execution has an eight-second deadline. Finish clocked simulations with `$finish`. Use modest traces and logs to avoid exhausting browser memory.
+3. Use `$fatal` or `$error` on failures. A standalone PASS line is a bench-reported success. For individual comparisons, print `$display("CHECK %0d %0d sum %0d %0d", i, $time, expected, sum);`. Unknown values fail. Without recognized markers a successful simulation is unchecked. Passing only covers checks that ran.
+4. Select a diagnostic to jump to the source line. Edit and rerun. Auto VCD inserts a temporary dump block for a recognized top when no dumps are detected. Alternatively provide your own VCD commands. Filter for up to 32 of the first 256 unique signals. The viewer skips traces larger than 6 MB or 200,000 tracked changes. Save the VCD or JSON report for more detail.
+
+Icarus implements a subset of SystemVerilog in 2012 mode. Full UVM and SVA are unsupported. Formal, synthesis and timing pages use recorded examples. The optional Linux editor supports additional native analysis.
+
+### Rebuild the static site
+
+For maintainers with Node 20+ and Python 3.10+, run `npm ci --ignore-scripts`, `node --test tests/rtl.cjs` and `python3 studio.py /tmp/silicon-demo --recorded`. Serve that directory over HTTP with support for module workers and WebAssembly. The recorded flag reuses the six sample reports. My RTL always executes fresh runs. The local /studio route also uses the npm dependency for My RTL.
+
+The site includes the unmodified [iverilog-wasm distribution](https://github.com/aimarket/iverilog-wasm) under GPL-2.0-or-later, including its COPYING, NOTICE and build files. [Icarus source v12_0](https://github.com/steveicarus/iverilog/tree/v12_0).
 
 ![Silicon AI debugging an inverted counter enable](docs/workbench.png)
 

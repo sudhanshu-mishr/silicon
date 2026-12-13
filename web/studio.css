@@ -841,3 +841,125 @@ dialog p {
     width: 60px;
   }
 }
+#rtlApp {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#rtlApp .title {
+  margin: 0;
+}
+#rtlApp .bar,
+#rtlApp .row {
+  flex-wrap: wrap;
+}
+#rtlApp .grid {
+  grid-template-columns: minmax(0, 1.6fr) minmax(310px, 1fr);
+}
+#rtlApp button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+#rtlApp [hidden] {
+  display: none;
+}
+#rtlApp input:not([type="checkbox"], [type="range"]) {
+  width: 155px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--ink);
+}
+#rtlKind,
+#rtlApp summary,
+#rtlActions label {
+  font-size: 13px;
+  font-weight: 600;
+}
+#rtlApp summary {
+  cursor: pointer;
+}
+#rtlApp code,
+#rtlOutput {
+  overflow-wrap: anywhere;
+}
+#rtlFile {
+  max-width: 190px;
+}
+#rtlEdit {
+  display: flex;
+  background: #191d2a;
+  border-top: 1px solid var(--line);
+}
+#rtlCode,
+#rtlLines {
+  font: 14px/21px var(--mono);
+  height: 368px;
+  white-space: pre;
+  resize: none;
+  color: #e6e9ff;
+  padding: 18px 12px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  tab-size: 2;
+}
+#rtlCode {
+  width: 100%;
+  min-width: 0;
+  outline-color: #9274ee;
+}
+#rtlLines {
+  color: #929bb1;
+  text-align: right;
+  overflow: hidden;
+  min-width: 48px;
+  background: #161925;
+}
+#rtlLog {
+  font: 12px/1.65 var(--mono);
+  max-height: 190px;
+  overflow: auto;
+  white-space: pre-wrap;
+  background: #f6f7fb;
+  padding: 12px;
+  border-radius: 9px;
+}
+#rtlLinks:empty,
+#rtlTrace:empty {
+  display: none;
+}
+#rtlLinks button {
+  padding: 4px 7px;
+  color: var(--purple);
+}
+.rtlMismatch,
+#rtlStatus.rtlBad {
+  background: #fff0ec;
+  color: #aa3b24;
+}
+.rtlMismatch {
+  padding: 12px;
+  border-radius: 9px;
+}
+.rtlPlot {
+  overflow: auto;
+  max-height: 395px;
+}
+#rtlCanvas {
+  width: 100%;
+  min-width: 840px;
+  cursor: crosshair;
+  display: block;
+}
+#rtlSlider {
+  margin: 12px 3%;
+  width: 94%;
+  accent-color: #b49bff;
+}
+@media (max-width: 1100px) {
+  #rtlApp .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
