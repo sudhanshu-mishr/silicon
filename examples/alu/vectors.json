@@ -1,0 +1,11 @@
+{
+  "module":"alu",
+  "inputs":{"a":8,"b":8,"op":2},
+  "outputs":{"result":8},
+  "vectors":[
+    {"a":255,"b":1,"op":0,"result":0},
+    {"a":0,"b":1,"op":1,"result":255},
+    {"a":3,"b":3,"op":2,"result":0},
+    {"a":12,"b":6,"op":3,"result":4}
+  ]
+}

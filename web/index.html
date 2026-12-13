@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Silicon AI · RTL workbench</title>
+  <link rel="stylesheet" href="/style.css" />
+  <header>
+    <strong class="brand"
+      ><svg width="31" height="31" viewBox="0 0 32 32" fill="#bcf86a">
+        <path d="M1 10 9 2h22l-7 8zm0 10 8-8h22l-8 8zm0 10 8-8h22l-8 8z" /></svg
+      >Silicon <em>AI</em></strong
+    >
+    <select id="project" aria-label="Project"></select>
+    <button
+      id="import"
+      title="Open trusted Verilog files"
+      aria-label="Import files"
+      data-icon="folder"
+    ></button>
+    <input id="upload" type="file" multiple accept=".sv,.v" hidden />
+    <span class="spacer"></span><span id="online"></span>
+    <button id="help" data-icon="help" title="Setup & help"></button>
+    <button id="run" data-icon="play">Run</button
+    ><button class="primary" id="debug" data-icon="spark">Debug RTL</button>
+  </header>
+  <main>
+    <aside>
+      <div class="cap">
+        Explorer
+        <button id="add" title="Add source file" data-icon="plus"></button>
+      </div>
+      <div id="tree"></div>
+      <div class="settings">
+        <label>Top module<input id="top" value="tb" /></label>
+        <label>Testbench<select id="bench"></select></label>
+      </div>
+      <div class="cap">Run history</div>
+      <div id="history"></div>
+      <div class="spacer"></div>
+      <button data-icon="download" id="report">Export report</button>
+      <button data-icon="reset" id="reset">Reset example</button>
+    </aside>
+    <section id="editor">
+      <nav>
+        <b id="filename"></b><span class="spacer"></span
+        ><button
+          data-icon="download"
+          title="Save active file"
+          id="save"
+        ></button
+        ><button data-icon="trash" title="Remove file" id="delete"></button>
+      </nav>
+      <div id="code">
+        <pre id="paint"></pre>
+        <textarea
+          id="source"
+          wrap="off"
+          spellcheck="false"
+          aria-label="Source code"
+        ></textarea>
+      </div>
+      <footer>
+        <span id="cursor"></span><span class="spacer"></span
+        ><span id="saved"></span>SystemVerilog
+      </footer>
+    </section>
+    <section id="inspector">
+      <nav>
+        <button id="diagnosis">Diagnosis</button
+        ><button id="assistant" data-icon="spark">Ask AI</button>
+      </nav>
+      <div id="details"></div>
+      <div id="chat" hidden>
+        <h3>Local assistant</h3>
+        <p id="model"></p>
+        <p>
+          Send your question, source and latest findings to Ollama on this
+          computer.
+        </p>
+        <textarea
+          id="question"
+          placeholder="Why is this signal wrong?"
+        ></textarea
+        ><button class="primary" id="ask">Ask model</button>
+        <p id="answer"></p>
+      </div>
+    </section>
+    <section id="bottom">
+      <nav>
+        <button id="waves" data-icon="wave">Waveforms</button
+        ><button id="checks">Checks</button
+        ><button id="consoleTab">Console</button><span class="spacer"></span
+        ><span id="time"></span><button id="minus" title="Zoom out">−</button
+        ><button id="plus" title="Zoom in">+</button>
+      </nav>
+      <div id="output"></div>
+    </section>
+  </main>
+  <dialog id="guide">
+    <form method="dialog"><button style="float: right">Close</button></form>
+    <h2>Using Silicon AI</h2>
+    <p>
+      Choose a demo and click <b>Debug RTL</b>. Inspect the candidate, apply it
+      and rerun. Changes are stored in this browser. Download edited files to
+      keep them on disk.
+    </p>
+    <p>
+      Open your own trusted .v and .sv files together using the folder icon.
+      Simulations run as your OS user, without a security sandbox. Select the
+      testbench and enter its top module name.
+    </p>
+    <p>For waveforms, use a 1 ns testbench time unit and include</p>
+    <pre>$dumpfile("trace.vcd");\n$dumpvars(0, tb);</pre>
+    <p>
+      Emit decimal comparisons in this order — cycle, time in ns, signal name,
+      expected and actual.
+    </p>
+    <pre>
+$display("CHECK %0d %0d out %0d %0d",\n         i, $time, expected, out);</pre>
+    <p>
+      Debug searches single-line changes and reruns the same checks. Passing
+      them does not prove correctness. Add independent tests before accepting a
+      change. Ask AI requires a local Ollama model.
+    </p>
+  </dialog>
+  <div id="toast" hidden></div>
+  <script src="/app.js"></script>
+</html>
