@@ -5,6 +5,7 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 const icons = {
+  lab: "M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M7 15h10",
   chip: "M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
   wave: "M2 12h4l3-9 5 18 3-9h5",
   gates: "M4 3h6v6H4zM14 15h6v6h-6zM4 15h6v6H4zM7 9v6m0-3h10v3",
@@ -28,6 +29,7 @@ const icon = (k) =>
   '"/></svg>';
 const pages = {
   wave: "RTL debugger",
+  lab: "ALU lab",
   shield: "Formal checks",
   gates: "Synthesis",
   time: "Timing",
@@ -103,6 +105,7 @@ function stop() {
 }
 async function load(k, page = "wave") {
   stop();
+  releaseLab();
   key = k;
   view = page;
   zoom = 1;
@@ -119,12 +122,17 @@ async function load(k, page = "wave") {
     cursor = first().time;
     draw();
   } catch (e) {
-    $("workspace").textContent = e.message;
+    if (key === k) $("workspace").textContent = e.message;
   }
 }
 function draw() {
+  releaseLab();
+  $("export").hidden = view === "lab";
+  if (!live)
+    $("info").textContent = view === "lab" ? "Live model" : "Recorded runs";
   stop();
   linkList("nav", pages, view, (k) => {
+    if (!cache[key]) return;
     if (k === "state") load("controller", k);
     else {
       view = k;
@@ -133,6 +141,7 @@ function draw() {
   });
   linkList("designs", designs, key, (k) => load(k));
   $("breadcrumb").textContent = pages[view];
+  if (view === "lab") return openLab();
   const ok = fixed[key];
   const title =
     '<div class="between title"><div><div class="row"><h1>' +
@@ -274,11 +283,27 @@ function debuggerPanel() {
       cursor = +tr.dataset.t;
       wave();
     };
-  $("jump").onclick = () => {
-    stop();
-    cursor = bad.time;
-    wave();
-  };
+  $("play").insertAdjacentHTML(
+    "afterend",
+    '<select id="speed" aria-label="Playback speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1">1×</option><option value="2">2×</option></select>',
+  );
+  $("speed").value = speed;
+  $("speed").onchange = (e) => (speed = Number(e.target.value));
+  $("jump").insertAdjacentHTML(
+    "beforebegin",
+    '<button id="prevCheck" title="Previous check" aria-label="Previous check">‹</button><button id="nextCheck" title="Next check" aria-label="Next check">›</button>',
+  );
+  $("prevCheck").onclick = () => seek(-1, false);
+  $("nextCheck").onclick = () => seek(1, false);
+  if (!ok) {
+    $("jump").textContent = "Next error";
+    $("jump").onclick = () => seek(1, true);
+  } else
+    $("jump").onclick = () => {
+      stop();
+      cursor = bad.time;
+      wave();
+    };
   $("in").onclick = () => {
     zoom = Math.min(8, zoom * 2);
     wave();
@@ -349,8 +374,8 @@ function play() {
   let last = performance.now();
   $("play").innerHTML = icon("pause");
   function tick(now) {
-    if (now - last > 32) {
-      cursor = Math.min(end, cursor + ((now - last) * end) / 6500);
+    if (now > last) {
+      cursor = Math.min(end, cursor + ((now - last) * end * speed) / 6500);
       last = now;
       wave();
     }
@@ -359,10 +384,35 @@ function play() {
   }
   frame = requestAnimationFrame(tick);
 }
+let speed = 1;
+function sampleAt(values, time) {
+  let lo = 0,
+    hi = values.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (values[mid][0] <= time) lo = mid + 1;
+    else hi = mid;
+  }
+  return values[lo - 1]?.[1] ?? "x";
+}
+function moveMarker(signals, x) {
+  const chart = $("trace");
+  chart
+    .querySelector("#marker")
+    .setAttribute("transform", "translate(" + x + " 0)");
+  const labels = chart.querySelectorAll(".now");
+  signals.forEach((s, i) => {
+    const v = sampleAt(s.values, cursor);
+    const label = v.length > 4 ? "…" + v.slice(-3) : v;
+    if (labels[i].textContent !== label) labels[i].textContent = label;
+  });
+  $("slider").value = cursor;
+  $("readout").textContent = Math.round(cursor) + " ns";
+}
 function wave() {
   const w = current().sim.wave,
     span = w.end / zoom,
-    start = Math.max(0, Math.min(w.end - span, cursor - span / 2)),
+    start = Math.min(w.end - span, Math.floor(cursor / span) * span),
     x = (t) => 125 + ((t - start) * 615) / span;
   const order = [
     "clk",
@@ -377,10 +427,20 @@ function wave() {
   ];
   const rank = (a) => (order.includes(a.name) ? order.indexOf(a.name) : 99);
   const signals = [...w.signals].sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+  if (
+    $("trace") &&
+    +$("trace").dataset.start === start &&
+    +$("trace").dataset.span === span
+  ) {
+    moveMarker(signals, x(cursor));
+    return;
+  }
   const H = 39 + signals.length * 35;
   let html =
     '<svg id="trace" data-start="' +
     start +
+    '" data-span="' +
+    span +
     '" viewBox="0 0 760 ' +
     H +
     '" font-family="monospace" font-size="13" fill="#aeb7cb">';
@@ -409,7 +469,7 @@ function wave() {
         "#9faeff",
         "#d9a6ed",
       ][i];
-    const now = s.values.filter((v) => v[0] <= cursor).at(-1)?.[1] ?? "x";
+    const now = sampleAt(s.values, cursor);
     html +=
       '<g fill="' +
       col +
@@ -417,7 +477,7 @@ function wave() {
       (y + 15) +
       '">' +
       esc(s.name.slice(0, 10)) +
-      '</text><text text-anchor="end" x="114" y="' +
+      '</text><text class="now" text-anchor="end" x="114" y="' +
       (y + 15) +
       '">' +
       esc(now.length > 4 ? "…" + now.slice(-3) : now) +
@@ -482,18 +542,62 @@ function wave() {
     });
     html += "</g>";
   });
+  const marks = [
+    ...new Set(
+      current()
+        .sim.checks.filter((c) => !c.ok)
+        .map((c) => c.time),
+    ),
+  ];
+  for (const time of marks)
+    if (time >= start && time <= start + span)
+      html += '<circle fill="#ff8f79" cx="' + x(time) + '" cy="24" r="2.7"/>';
   $("signal").innerHTML =
     html +
-    '<path stroke="white" d="M' +
-    x(cursor) +
-    " 25V" +
+    '<g id="marker"><path stroke="white" d="M0 25V' +
     H +
-    '"/><path fill="white" d="M' +
-    x(cursor) +
-    ' 34l-6 -10h12Z"/></svg>';
-  $("slider").value = cursor;
-  $("readout").textContent = Math.round(cursor) + " ns";
+    '"/><path fill="white" d="M0 34l-6 -10h12Z"/></g></svg>';
+  moveMarker(signals, x(cursor));
 }
+function seek(direction, failures) {
+  stop();
+  const steps = [
+    ...new Set(
+      current()
+        .sim.checks.filter((c) => !failures || !c.ok)
+        .map((c) => c.time),
+    ),
+  ].sort((a, b) => direction * (a - b));
+  if (!steps.length) return;
+  cursor = steps.find((t) => direction * (t - cursor) > 0) ?? steps[0];
+  wave();
+  const row = document.querySelector('tr[data-t="' + cursor + '"]');
+  if (row)
+    row.parentElement.parentElement.parentElement.scrollTop = Math.max(
+      0,
+      row.offsetTop - 65,
+    );
+}
+document.addEventListener("keydown", (e) => {
+  if (
+    view !== "wave" ||
+    !$("play") ||
+    $("dialog").open ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.target.matches("input,select,textarea,button")
+  )
+    return;
+  if (e.code === "Space") {
+    e.preventDefault();
+    $("play").click();
+  }
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    e.preventDefault();
+    seek(e.key === "ArrowRight" ? 1 : -1, e.shiftKey);
+  }
+});
 function stats(pairs) {
   return (
     '<div class="stat">' +
@@ -701,7 +805,7 @@ function fsm() {
 }
 $("export").innerHTML = icon("down") + "Export report";
 $("export").onclick = () => {
-  if (!cache[key]) return;
+  if (!cache[key] || view === "lab") return;
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob([JSON.stringify(current(), null, 2)], {
@@ -715,7 +819,7 @@ $("export").onclick = () => {
 $("about").innerHTML = icon("info") + "About the studio";
 $("about").onclick = $("info").onclick = () => {
   $("message").innerHTML =
-    "<h2>Silicon AI · Preview</h2><p>Explore recorded Icarus and Yosys results for six example designs. Apply fix switches to a measured run of the repaired design. No server executes uploaded code in this preview.</p><p>Use the local editor for custom RTL, fresh simulations, SAT comparison, and optional Ollama suggestions. Reloading discards preview changes.</p>";
+    "<h2>Silicon AI · Preview</h2><p>Edit logic and exhaustively check operand pairs in the live ALU lab. For waveform playback, press Space to play or pause and use the arrow keys to jump between checks.</p><p>Explore recorded Icarus and Yosys results for six example designs. Apply fix switches to a measured run of the repaired design. No server executes uploaded code in this preview.</p><p>Use the local editor for custom RTL, fresh simulations, SAT comparison, and optional Ollama suggestions. Reloading discards preview changes.</p>";
   $("dialog").showModal();
 };
 if (live) {

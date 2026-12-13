@@ -4,7 +4,22 @@ Run a Verilog testbench, inspect its first reported mismatch and try a one-line 
 
 ![Silicon AI debugging an inverted counter enable](docs/workbench.png)
 
-## Design studio · v0.4 preview
+## Live ALU lab and replay · v0.5
+
+In **Studio → ALU lab**, edit a four-operation unsigned ALU in the browser. Each sweep checks every operand pair for ADD, SUB, XOR and AND at 4, 6 or 8 bits. The live model accepts a, b, parentheses and the operators ~, +, -, &, ^ and | with Verilog precedence. It wraps outputs to the selected width and supports only binary values. No expressions are uploaded or evaluated as JavaScript. The other six designs use recorded simulator output.
+
+Start with the seeded OR-for-XOR error, inspect the 16×16 failure map and click **Use reference & retest**. Each square aggregates a range of operand pairs. The report stores up to 32 examples per operation and full error counts. **Export SystemVerilog** saves the edited circuit plus an optional self-checking bench. Run it from the download directory with Icarus:
+
+```sh
+iverilog -g2012 -DTEST -s tb -o lab.out alu.sv
+vvp lab.out
+```
+
+The RTL debugger now reuses the waveform drawing during playback, offers ¼× through 2× speeds, and marks failed timestamps. Click **Next error** to jump. With focus outside controls, press Space to play or pause, left/right to move across checks or Shift with either arrow to jump between failures.
+
+The local regression runner preserves result order and uses up to three independent simulator processes by default. Set SILICON_WORKERS=1 on memory-constrained systems or choose up to four workers. Run `node tests/logic.cjs` to cross-check nine exports with Icarus in addition to the Python suite.
+
+## Design studio
 
 Open **Studio** from the local editor to explore six designs. No additional software is needed to view the recorded runs. Drag the waveform cursor, replay the trace, select a check, apply the recorded fix, inspect the formal verdict and compare ABC mappings. **State machine** switches to the four-state transfer controller. Its highlighted node is the simulated register value and the arrows describe the intended transitions. Export report saves the current snapshot. Preview edits are temporary.
 

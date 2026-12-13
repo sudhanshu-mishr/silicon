@@ -1,11 +1,31 @@
 """Compare a trusted local project and an optional proposed edit on fresh stimuli."""
 
 import hashlib
+import os
+from concurrent.futures import ProcessPoolExecutor
 import json
 from collections import defaultdict
 
 import engine
 from verification import compile_spec
+
+
+def _simulate(job):
+    return engine.simulate(job, "tb", False)
+
+
+def _batch(jobs):
+    workers = min(
+        len(jobs),
+        os.cpu_count() or 1,
+        4,
+        max(1, int(os.getenv("SILICON_WORKERS", "3"))),
+    )
+    if workers == 1:
+        yield from map(_simulate, jobs)
+        return
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        yield from pool.map(_simulate, jobs)
 
 
 def run(files, bench, spec, seeds, patch=None):
@@ -35,16 +55,22 @@ def run(files, bench, spec, seeds, patch=None):
     values = defaultdict(set)
     results = []
     unique = set()
+    cases = []
+    jobs = []
     for seed in seeds:
         case = compile_spec({**spec, "seed": seed})
         if len(case["source"]) > 1000000:
             raise ValueError("Reduce cycles or port count.")
+        cases.append(case)
+        jobs.extend({**design, bench: case["source"]} for design in variants.values())
+    simulations = _batch(jobs)
+    for seed, case in zip(seeds, cases):
         signature = []
         for i, row in enumerate(case["rows"]):
             for k in spec["outputs"]:
                 signature.append((i, i * 10 + 5, k, str(row[k])))
-        for variant, design in variants.items():
-            sim = engine.simulate({**design, bench: case["source"]}, "tb", False)
+        for variant in variants:
+            sim = next(simulations)
             status = sim["status"]
             complete = engine.signature(sim) == signature
             if not complete:
@@ -75,6 +101,7 @@ def run(files, bench, spec, seeds, patch=None):
                     detail=detail,
                 )
             )
+    simulations.close()
     coverage = []
     for k, width in spec["inputs"].items():
         seen = values[k]

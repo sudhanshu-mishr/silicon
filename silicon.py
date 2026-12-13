@@ -99,6 +99,8 @@ class Handler(BaseHTTPRequestHandler):
             )
         types = {
             "/studio.js": "text/javascript",
+            "/logic.js": "text/javascript",
+            "/lab.js": "text/javascript",
             "/studio.css": "text/css",
             "/": "text/html",
             "/app.js": "text/javascript",
