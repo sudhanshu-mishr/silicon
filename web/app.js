@@ -422,7 +422,9 @@ function show() {
         patch.line +
         "</span></div><p>" +
         esc(patch.reason) +
-        (patch.path?.length > 1 ? '<br>Traced upstream · ' + esc(patch.path.join(" ← ")) : "") +
+        (patch.path?.length > 1
+          ? "<br>Traced upstream · " + esc(patch.path.join(" ← "))
+          : "") +
         '.</p><pre class="diff"><span class="fail">− ' +
         esc(patch.before.trim()) +
         '</span><span class="pass">+ ' +
@@ -449,7 +451,8 @@ function show() {
         },
         "primary",
       );
-      if (p.spec || config.specs[key]) button("details","Test on more seeds",openSuite);
+      if (p.spec || config.specs[key])
+        button("details", "Test on more seeds", openSuite);
     } else if (attempts === undefined)
       button("details", "Search for a fix", () => run(true), "primary");
     else
@@ -880,7 +883,9 @@ function openSuite() {
   $("suiteOut").replaceChildren();
   const ready = p.spec || config.specs[key];
   $("suiteIntro").textContent = ready
-    ? (result?.patch ? "Compare current RTL and the proposed edit" : "Test current RTL") +
+    ? (result?.patch
+        ? "Compare current RTL and the proposed edit"
+        : "Test current RTL") +
       " using the Test generator specification. The original bench stays unchanged. Enter up to 12 distinct seeds."
     : "This project needs a reference specification. Edit and save it under Verify → Test generator, or choose the pipeline, counter or alu demo.";
   $("runSuite").hidden = !ready;
@@ -888,63 +893,226 @@ function openSuite() {
   $("regression").showModal();
 }
 $("suite").onclick = openSuite;
-$("regression").oncancel = (e) => { if (busy) e.preventDefault(); };
+$("regression").oncancel = (e) => {
+  if (busy) e.preventDefault();
+};
 $("seeds").oninput = () => $("suiteOut").replaceChildren();
 
 function renderSuite(report) {
-  const {runs, coverage, groups, unique, patch} = report;
+  const { runs, coverage, groups, unique, patch } = report;
   const target = patch ? "candidate" : "current";
-  const selected = runs.filter(r=>r.variant===target);
-  const passed = selected.filter(r=>r.status==="pass").length;
+  const selected = runs.filter((r) => r.variant === target);
+  const passed = selected.filter((r) => r.status === "pass").length;
   const out = $("suiteOut");
-  out.innerHTML = '<hr><div class="row"><b class="'+(passed===selected.length?'pass':'fail')+'">'+
-    passed+' / '+selected.length+' '+target+' runs passed</b><span class="spacer"></span>'+
-    unique+' distinct completed baseline traces</div>';
-  for(const g of groups) {
-    const summary=document.createElement("p");
-    summary.textContent=g.variant+" · "+g.label+" · seeds "+g.seeds.join(", ");
+  out.innerHTML =
+    '<hr><div class="row"><b class="' +
+    (passed === selected.length ? "pass" : "fail") +
+    '">' +
+    passed +
+    " / " +
+    selected.length +
+    " " +
+    target +
+    ' runs passed</b><span class="spacer"></span>' +
+    unique +
+    " distinct completed baseline traces</div>";
+  for (const g of groups) {
+    const summary = document.createElement("p");
+    summary.textContent =
+      g.variant + " · " + g.label + " · seeds " + g.seeds.join(", ");
     out.append(summary);
   }
-  const table=document.createElement("table");
-  table.innerHTML="<tr><th>Seed</th><th>Design</th><th>Status</th><th>Checks</th><th>First mismatch</th></tr>";
-  for(const r of runs){
-    const c=r.first;
-    const tr=table.insertRow();
-    for(const v of [r.seed,r.variant,r.status,r.checks,c?c.name+" @ "+c.time+" ns · expected "+c.expected+", got "+c.actual:"—"]){
-      tr.insertCell().textContent=v;
+  const table = document.createElement("table");
+  table.innerHTML =
+    "<tr><th>Seed</th><th>Design</th><th>Status</th><th>Checks</th><th>First mismatch</th></tr>";
+  for (const r of runs) {
+    const c = r.first;
+    const tr = table.insertRow();
+    for (const v of [
+      r.seed,
+      r.variant,
+      r.status,
+      r.checks,
+      c
+        ? c.name +
+          " @ " +
+          c.time +
+          " ns · expected " +
+          c.expected +
+          ", got " +
+          c.actual
+        : "—",
+    ]) {
+      tr.insertCell().textContent = v;
     }
-    tr.cells[2].className=r.status;
-    if(r.detail){
-      const details=document.createElement("details");
-      details.innerHTML="<summary>Log</summary><pre>"+esc(r.detail)+"</pre>";
+    tr.cells[2].className = r.status;
+    if (r.detail) {
+      const details = document.createElement("details");
+      details.innerHTML =
+        "<summary>Log</summary><pre>" + esc(r.detail) + "</pre>";
       tr.cells[4].append(details);
     }
   }
   out.append(table);
-  const bits=coverage.reduce((n,c)=>n+c.width,0);
-  const hit=bits-coverage.reduce((n,c)=>n+c.missing.length,0);
-  out.insertAdjacentHTML("beforeend",'<hr><b>Input coverage · '+hit+' / '+bits+' bits</b><p>Counts bits driven to both 0 and 1 across completed baseline tests. This measures stimulus only.</p>');
-  for(const c of coverage){
-    const row=document.createElement("div");
-    row.className="row bin";
-    row.innerHTML="<code>"+esc(c.name)+'</code><progress max="'+c.width+'" value="'+(c.width-c.missing.length)+'"></progress><span>'+c.distinct+' values'+(c.missing.length?" · unexercised bits "+c.missing.join(", "):"")+"</span>";
+  const bits = coverage.reduce((n, c) => n + c.width, 0);
+  const hit = bits - coverage.reduce((n, c) => n + c.missing.length, 0);
+  out.insertAdjacentHTML(
+    "beforeend",
+    "<hr><b>Input coverage · " +
+      hit +
+      " / " +
+      bits +
+      " bits</b><p>Counts bits driven to both 0 and 1 across completed baseline tests. This measures stimulus only.</p>",
+  );
+  for (const c of coverage) {
+    const row = document.createElement("div");
+    row.className = "row bin";
+    row.innerHTML =
+      "<code>" +
+      esc(c.name) +
+      '</code><progress max="' +
+      c.width +
+      '" value="' +
+      (c.width - c.missing.length) +
+      '"></progress><span>' +
+      c.distinct +
+      " values" +
+      (c.missing.length ? " · unexercised bits " + c.missing.join(", ") : "") +
+      "</span>";
     out.append(row);
   }
-  button("suiteOut","Download JSON report",()=>download("regression.json",JSON.stringify(report,null,2)));
+  button("suiteOut", "Download JSON report", () =>
+    download("regression.json", JSON.stringify(report, null, 2)),
+  );
 }
 
-$("runSuite").onclick=async()=>{
-  const out=$("suiteOut");
+$("runSuite").onclick = async () => {
+  const out = $("suiteOut");
   lock(true);
-  out.textContent="Running Icarus simulations…";
+  out.textContent = "Running Icarus simulations…";
   try {
-    const seeds=$("seeds").value.split(",").map(n=>{
-      if(!/^\d+$/.test(n.trim())) throw Error("Enter comma-separated integer seeds.");
-      return Number(n);
+    const seeds = $("seeds")
+      .value.split(",")
+      .map((n) => {
+        if (!/^\d+$/.test(n.trim()))
+          throw Error("Enter comma-separated integer seeds.");
+        return Number(n);
+      });
+    const report = await api("regression", {
+      files: p.files,
+      bench: p.bench,
+      top: p.top,
+      spec: p.spec ? JSON.parse(p.spec) : config.specs[key],
+      seeds,
+      patch: result?.patch,
     });
-    const report=await api("regression",{files:p.files,bench:p.bench,top:p.top,
-      spec:p.spec?JSON.parse(p.spec):config.specs[key],seeds,patch:result?.patch});
     renderSuite(report);
-  }catch(e){out.textContent=e.message;}
-  finally{lock(false);}
+  } catch (e) {
+    out.textContent = e.message;
+  } finally {
+    lock(false);
+  }
 };
+
+const hw = $("hwResult");
+$("siliconLab").onclick = () => {
+  $("dut").value =
+    config.specs[key]?.module ??
+    (key === "rv32" || key === "fifo" || key === "controller" ? key : "");
+  $("golden").value = "";
+  hw.replaceChildren();
+  $("hardware").showModal();
+};
+$("hardware").oncancel = (e) => {
+  if (busy) e.preventDefault();
+};
+async function analyze(mode) {
+  if (busy) return;
+  lock(true);
+  hw.textContent = "Running Yosys…";
+  try {
+    const payload = {
+      mode,
+      files: p.files,
+      bench: p.bench,
+      top: $("dut").value.trim(),
+    };
+    if (mode === "prove") {
+      const selected = Array.from($("golden").files);
+      if (!selected.length) throw Error("Choose reference RTL files first.");
+      payload.golden = Object.fromEntries(
+        await Promise.all(selected.map(async (f) => [f.name, await f.text()])),
+      );
+      payload.depth = Number($("depth").value);
+    }
+    const report = await api("hardware", payload);
+    if (mode === "prove") {
+      hw.innerHTML =
+        "<h3>" +
+        esc(report.status) +
+        " · " +
+        report.depth +
+        " steps</h3><pre>" +
+        esc(report.log) +
+        "</pre>";
+    } else {
+      hw.innerHTML =
+        "<table><tr><th>ABC</th><th>Cells</th><th>Registers</th><th>Area (GE)</th><th>Delay (ps)</th></tr>" +
+        Object.entries(report)
+          .map(
+            ([name, m]) =>
+              "<tr><td>" +
+              name +
+              "</td><td>" +
+              m.cells +
+              "</td><td>" +
+              m.registers +
+              "</td><td>" +
+              m.area +
+              "</td><td>" +
+              m.delay +
+              "</td></tr>",
+          )
+          .join("") +
+        "</table><p>Generic gate model without interconnect or process data. Use a characterized library for sign-off.</p>";
+      for (const [name, m] of Object.entries(report)) {
+        const path = document.createElement("p");
+        path.textContent =
+          name + " · " + (m.path.join(" → ") || "No combinational path");
+        hw.append(path);
+      }
+      button(
+        "hwResult",
+        "Suggest optimizations with local Ollama",
+        async () => {
+          const output = document.createElement("p");
+          output.textContent = "Consulting local model…";
+          hw.append(output);
+          lock(true);
+          try {
+            const answer = await api("ask", {
+              question:
+                "Compare these measured mapping flows. Suggest one RTL area experiment and one critical path experiment. Distinguish estimates from evidence. Never claim unmeasured gains.",
+              report,
+              files: p.files,
+            });
+            output.textContent = answer.answer;
+          } catch (e) {
+            output.textContent = e.message;
+          } finally {
+            lock(false);
+          }
+        },
+      );
+    }
+    button("hwResult", "Export JSON", () =>
+      download(mode + ".json", JSON.stringify(report, null, 2)),
+    );
+  } catch (e) {
+    hw.textContent = e.message;
+  } finally {
+    lock(false);
+  }
+}
+$("synth").onclick = () => analyze("synth");
+$("prove").onclick = () => analyze("prove");

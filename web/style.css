@@ -547,13 +547,118 @@ dialog::backdrop {
 #net b {
   font: 15px var(--mono);
 }
-#regression { width:min(850px,96vw);max-height:90vh }
-#regression [hidden] { display:none }
-#regression label {flex:1}
-#regression .row {align-items:baseline;flex-wrap:wrap}
-#suiteOut {margin-top:20px;font-size:13px}
-#suiteOut .bin {margin:9px 0}
-#suiteOut code {min-width:85px}
-#suiteOut progress {accent-color:var(--green);width:30%}
-#suiteOut pre {max-width:320px;white-space:pre-wrap}
-#suiteOut button {margin-top:18px;border:1px solid var(--edge)}
+#regression {
+  width: min(850px, 96vw);
+  max-height: 90vh;
+}
+#regression [hidden] {
+  display: none;
+}
+#regression label {
+  flex: 1;
+}
+#regression .row {
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+#suiteOut {
+  margin-top: 20px;
+  font-size: 13px;
+}
+#suiteOut .bin {
+  margin: 9px 0;
+}
+#suiteOut code {
+  min-width: 85px;
+}
+#suiteOut progress {
+  accent-color: var(--green);
+  width: 30%;
+}
+#suiteOut pre {
+  max-width: 320px;
+  white-space: pre-wrap;
+}
+#suiteOut button {
+  margin-top: 18px;
+  border: 1px solid var(--edge);
+}
+header a {
+  color: #c2fa86;
+  text-decoration: none;
+  padding: 8px;
+}
+header a:hover {
+  background: #292d34;
+  border-radius: 7px;
+}
+#hardware {
+  width: min(800px, 96vw);
+}
+#hardware details {
+  margin: 18px 0;
+  background: #12141b;
+  padding: 14px;
+  border-radius: 10px;
+}
+#hardware summary {
+  cursor: pointer;
+}
+#hardware .row {
+  flex-wrap: wrap;
+  align-items: end;
+}
+#hardware pre {
+  overflow: auto;
+  max-height: 300px;
+}
+#hwResult {
+  overflow: auto;
+}
+#hwResult button {
+  margin-top: 12px;
+  border-color: var(--edge);
+}
+button,
+header a {
+  transition:
+    background 0.18s,
+    color 0.18s,
+    transform 0.18s;
+}
+button:active {
+  transform: scale(0.975);
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open],
+  #details > h3,
+  #output > svg,
+  #hwResult > table {
+    animation: pop 0.28s ease-out;
+  }
+  @keyframes pop {
+    from {
+      opacity: 0.25;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (max-width: 1080px) {
+  #online {
+    display: none;
+  }
+}
+@media (max-width: 830px) {
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 7px;
+  }
+  main {
+    height: auto;
+  }
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Silicon AI · Design studio</title>
+    <link rel="stylesheet" href="studio.css" />
+  </head>
+  <body>
+    <aside>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" width="32" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#171921" />
+          <path
+            fill="#c0f979"
+            d="M6 15l6-7h18l-6 7zm0 7 5-5h19l-5 5zm0 7 5-5h19l-5 5z"
+          /></svg
+        >Silicon<span>AI</span>
+      </div>
+      <div class="label">WORKSPACE</div>
+      <div id="nav"></div>
+      <div class="label">DESIGNS</div>
+      <div id="designs"></div>
+      <div class="grow"></div>
+      <button id="about">About this preview</button>
+      <div class="version">Silicon AI <b>v0.4</b></div>
+    </aside>
+    <main>
+      <header>
+        <div class="crumb">Studio <span>/</span> <b id="breadcrumb"></b></div>
+        <div class="grow"></div>
+        <button id="export">Export report</button
+        ><button id="info">Recorded runs</button>
+      </header>
+      <section id="workspace"><p>Loading design…</p></section>
+    </main>
+    <dialog id="dialog">
+      <form method="dialog"><button>Close</button></form>
+      <div id="message"></div>
+    </dialog>
+    <script src="studio.js"></script>
+  </body>
+</html>

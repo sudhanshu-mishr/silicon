@@ -21,6 +21,8 @@
     ></button>
     <input id="upload" type="file" multiple accept=".sv,.v" hidden />
     <span class="spacer"></span><span id="online"></span>
+    <a href="/studio">Studio</a>
+    <button id="siliconLab">Hardware</button>
     <button id="verify" data-icon="wave">Verify</button
     ><button id="help" data-icon="help" title="Setup & help"></button>
     <button id="run" data-icon="play">Run</button
@@ -99,11 +101,43 @@
       <div id="output"></div>
     </section>
   </main>
+  <dialog id="hardware">
+    <form method="dialog"><button style="float: right">Close</button></form>
+    <h2>Hardware analysis</h2>
+    <p>
+      Exclude the selected bench and synthesize your trusted local RTL. Enter
+      the design module name, not the simulation top.
+    </p>
+    <div class="row">
+      <label>Design top<input id="dut" /></label
+      ><button id="synth" class="primary">Synthesize</button>
+    </div>
+    <details>
+      <summary>Bounded equivalence check</summary>
+      <p>
+        Select all trusted reference RTL files without their testbench. Use the
+        same design top and ports. The SAT solver assumes zero initial state and
+        shared unconstrained inputs.
+      </p>
+      <div class="row">
+        <input type="file" id="golden" multiple accept=".v,.sv" /><label
+          >Steps<input
+            type="number"
+            id="depth"
+            value="6"
+            min="1"
+            max="12" /></label
+        ><button id="prove">Compare</button>
+      </div>
+    </details>
+    <div id="hwResult"></div>
+  </dialog>
   <dialog id="lab">
     <form method="dialog"><button style="float: right">Close</button></form>
     <h2>Verification lab</h2>
     <nav>
-      <button id="suite">Regressions</button><button id="graph">Signal graph</button
+      <button id="suite">Regressions</button
+      ><button id="graph">Signal graph</button
       ><button id="specs">Test generator</button><button id="lint">Lint</button
       ><button id="assert">Run Verilator</button
       ><button id="retire">RV32 trace</button>
@@ -128,7 +162,7 @@
     <div id="labResult"></div>
   </dialog>
   <dialog id="regression">
-    <form method="dialog"><button style="float:right">Close</button></form>
+    <form method="dialog"><button style="float: right">Close</button></form>
     <h2>Regression suite</h2>
     <p id="suiteIntro"></p>
     <div class="row">

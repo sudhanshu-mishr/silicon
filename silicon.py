@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import analysis_rtl
 import engine
+import hardware
 import regression
 import verification
 
@@ -88,7 +89,17 @@ class Handler(BaseHTTPRequestHandler):
                     installed=bool(shutil.which("iverilog") and shutil.which("vvp")),
                 )
             )
+        if self.path.startswith("/samples/") and self.path[9:] in {
+            name + ".json" for name in engine.examples()
+        }:
+            return self.reply((engine.ROOT / self.path[1:]).read_bytes())
+        if self.path == "/studio":
+            return self.reply(
+                (engine.ROOT / "web/studio.html").read_bytes(), mime="text/html"
+            )
         types = {
+            "/studio.js": "text/javascript",
+            "/studio.css": "text/css",
             "/": "text/html",
             "/app.js": "text/javascript",
             "/style.css": "text/css",
@@ -111,6 +122,15 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/ask":
                 return self.reply(ask(data))
             files, top = data["files"], data["top"]
+            if self.path == "/api/hardware":
+                design = {k: v for k, v in files.items() if k != data["bench"]}
+                if data["mode"] == "synth":
+                    return self.reply(hardware.synth(design, top))
+                if data["mode"] == "prove":
+                    return self.reply(
+                        hardware.prove(design, data["golden"], top, data["depth"])
+                    )
+                raise ValueError("Invalid hardware analysis")
             if self.path == "/api/regression":
                 return self.reply(
                     regression.run(

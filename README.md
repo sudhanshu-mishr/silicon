@@ -4,6 +4,16 @@ Run a Verilog testbench, inspect its first reported mismatch and try a one-line 
 
 ![Silicon AI debugging an inverted counter enable](docs/workbench.png)
 
+## Design studio · v0.4 preview
+
+Open **Studio** from the local editor to explore six designs. No additional software is needed to view the recorded runs. Drag the waveform cursor, replay the trace, select a check, apply the recorded fix, inspect the formal verdict and compare ABC mappings. **State machine** switches to the four-state transfer controller. Its highlighted node is the simulated register value and the arrows describe the intended transitions. Export report saves the current snapshot. Preview edits are temporary.
+
+For live analysis install Yosys with ABC (tested with Yosys 0.52). In the local editor choose **Hardware**, set the design top, and run **Synthesize**. The design files exclude the selected testbench. The optional Ollama button sends measured values and RTL to the configured local model for experiments. Advice is never executed. The studio's mapping selector compares measured runs with a deterministic objective.
+
+- **Area and timing.** ABC fast and standard map the same generic netlist. Area uses illustrative NAND2 equivalents. The timing view accumulates fixed nominal delays through the longest combinational gate chain to a port or sequential input. The period slider changes model slack. See hardware.py for the cost table. This excludes wiring, loads, setup/hold, clock trees, clock-to-Q, false paths and PVT. Do not use these numbers as silicon area or sign-off timing.
+- **Bounded formal comparison.** Select independent reference RTL with matching top and ports in the Hardware panel. The Yosys SAT miter compares outputs with zero initial registers and shared unconstrained inputs for 1–12 steps. Restrict this to compatible single-clock designs. Preview references contain the reviewed one-line edits defined in studio.py. A match against these references is a consistency check, not independent proof of design intent. The repaired RV32 simulation passes, but the recorded three-step solver run was inconclusive.
+- **Reproducibility.** The samples directory holds recorded data. Run `python3 studio.py /tmp/silicon-demo` to generate a standalone static directory with fresh results. Serve it over HTTP. Long SAT or synthesis jobs may exceed the local time budget. The static demo does not execute arbitrary RTL or contact Ollama.
+
 ## Run on Ubuntu
 
 Install Git, Python 3.10+ and Icarus Verilog (tested with 12.0).
@@ -135,6 +145,6 @@ python3 -m unittest discover -s tests -v
 python3 siliconbench.py
 ```
 
-SiliconBench regenerates operator_faults.jsonl from paired correct and mutated simulations. Each row records the seed, operators and twenty decimal expected/actual pairs. Don't use this training set as a held-out test. The five included demos are smoke tests.
+SiliconBench regenerates operator_faults.jsonl from paired correct and mutated simulations. Each row records the seed, operators and twenty decimal expected/actual pairs. Don't use this training set as a held-out test. The six included demos are smoke tests.
 
 The Python standard library serves a static HTML/CSS/JavaScript client. engine.py runs Icarus and reads VCD, ranker.py scores substitutions, and silicon.py serves the UI and local model adapter. No telemetry or remote assets.

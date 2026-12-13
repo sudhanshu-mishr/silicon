@@ -1,0 +1,69 @@
+"""Produce reproducible snapshots for the no-install demo."""
+
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import engine
+import hardware
+
+# Reviewed reference edits, independent of the search engine.
+REFERENCES = {
+    "alu": ("a | b", "a ^ b"),
+    "pipeline": ("else if (stall)", "else if (!stall)"),
+    "counter": ("if (!enable)", "if (enable)"),
+    "controller": ("if (!grant)", "if (grant)"),
+    "fifo": ("level < 3", "level < 4"),
+    "rv32": ("10'h100: value = a + b;", "10'h100: value = a - b;"),
+}
+
+
+def reference(k, sources):
+    a, b = REFERENCES[k]
+    name = k + ".sv"
+    if sources[name].count(a) != 1:
+        raise ValueError("Reference drift: " + k)
+    return {**sources, name: sources[name].replace(a, b)}
+
+
+def snapshot(k):
+    raw = engine.examples()[k]
+    top = "core" if k == "pipeline" else k
+    golden = reference(k, raw)
+    data = []
+    for files in [raw, golden]:
+        design = {n: s for n, s in files.items() if n != "tb.sv"}
+        r = engine.diagnose(files, "tb", "tb.sv")
+        if r["status"] != ("pass" if data else "fail"):
+            raise ValueError(r["log"])
+        if not data:
+            p = r["patch"]
+            if files[p["file"]].replace(p["before"], p["after"]) != golden[p["file"]]:
+                raise ValueError("Unexpected repair")
+        proof = hardware.prove(
+            design,
+            {n: s for n, s in golden.items() if n != "tb.sv"},
+            top,
+            3 if k == "rv32" else 6,
+        )
+        data.append(
+            dict(
+                files=files, sim=r, synthesis=hardware.synth(design, top), formal=proof
+            )
+        )
+    return data
+
+
+if __name__ == "__main__":
+    dest = Path(sys.argv[1])
+    dest.mkdir(parents=True, exist_ok=True)
+    for asset in ["studio.js", "studio.css", "studio.html"]:
+        shutil.copy(
+            engine.ROOT / "web" / asset,
+            dest / ("index.html" if asset.endswith("html") else asset),
+        )
+    for k in REFERENCES:
+        data = snapshot(k)
+        (dest / (k + ".json")).write_text(json.dumps(data, separators=(",", ":")))
+        print(k, [r["formal"]["status"] for r in data], flush=True)
