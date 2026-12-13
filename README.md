@@ -18,7 +18,49 @@ python3 silicon.py
 
 Open http://127.0.0.1:8765 if a browser doesn't launch. Use `python3 silicon.py --no-browser` on a headless machine. Set PORT to change the port. Stop with Ctrl+C.
 
-**Only run trusted HDL.** The server listens on loopback. Each simulation gets a temporary directory, time and resource limits, but executes with your user's filesystem permissions. This is not a sandbox. Do not expose the server to a network or use it for untrusted uploads.
+**Only run trusted HDL.** The server listens on loopback. Simulations use temporary directories and timeouts. The core Icarus runner also sets resource limits. Code executes with your user's filesystem permissions. This is not a sandbox. Do not expose the server to a network or use it for untrusted uploads.
+
+## Verification lab · v0.2
+
+Use Python 3.12 for the pinned lab packages and Verilator 5 with timing support. The original Icarus workflow still runs without Python packages. Tested on Linux with Icarus 12.0, Verilator 5.032, cocotb 1.9.2 and pyslang 8.1.0. In the repository, install the full lab once.
+
+```sh
+sudo apt install -y build-essential python3-venv iverilog verilator
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python silicon.py
+```
+
+If your distro uses a newer default Python and you have uv, substitute `uv venv --python 3.12 --seed .venv` for the venv command. Check `verilator --version` if the distro's package is older than 5. No GPU or AI key is required. After setup the app and its tests run offline.
+
+### Reproduce an assertion failure
+
+1. Select **alu**, reset the example, then choose **Verify → Test generator**. Its editable [spec](examples/alu/spec.json) defines independent expected outputs. Choose **Run cocotb** to see a failure for 3 XOR 3. This runs a Python test through Icarus on the DUT, excluding the selected bench.
+2. Choose **Generate bench + SVA**. Download the generated file or replace the selected testbench in the browser and debug. The replacement overwrites that browser copy, so download any custom bench first. On the broken RTL, **Verify → Run Verilator** builds and runs the generated concurrent SystemVerilog assertions with --timing and --assert. Expect an assertion failure. The first C++ build may take a minute.
+3. Apply the repair, then repeat both verification runs. **Lint** checks the current project with Verilator. A successful tool exit alone doesn't guarantee coverage or even that a custom bench has assertions. Inspect the log.
+4. Try **counter** for a clocked example. **Signal graph** uses Slang to elaborate the DUT files. Pick a signal, then follow its drivers or loads across assignments, controls, events and module ports. The graph is a conservative signal-level view. It does not resolve individual bits, all language constructs or dynamic causality.
+
+### Specification format
+
+The generator accepts JSON, not free-form text. See [clocked example](examples/counter/spec.json). Use unsigned 1–64 bit inputs and outputs, a separate optional rising-edge clock name, and reference expressions using input names, integer constants, +, -, &, |, ^, comparisons and Python-style conditional expressions. Previous expected outputs are available as state for clocked designs and start at zero. Each output wraps to its width. Explicit stimulus rows override generated inputs. Remaining samples use a deterministic seed. Include reset in your first row for clocked designs. The model covers a single edge per sample with no hidden state. Use custom benches for FIFOs and processors. Limits are 32 data ports and 256 samples, subject to the overall request limit. The generated SVA checks output equality on a sample strobe after settling. Icarus uses immediate assertions and CHECK rows.
+
+### Processor debugging
+
+Choose **rv32 → Debug RTL → Verify → RV32 trace**. At PC 0x08, the seeded SUB fault writes 13 instead of 5 to x3. A dependent ADD and BEQ diverge afterward. Repair and rerun to check 24 comparisons over eight steps. The educational single-cycle subset covers ADDI, ADD, SUB, AND, OR, XOR and BEQ. It has no memory subsystem, stalls, traps or ISA compliance suite. To annotate other testbenches emit `RETIRE <cycle> <8-digit-hex-pc> <8-digit-hex-instruction>` and same-cycle CHECK rows. The label is the testbench's cycle tag.
+
+### Training and evaluation
+
+[SiliconBench notebook](training/SiliconBench.ipynb) runs locally or as an imported Kaggle notebook. Run all cells on CPU. Optionally set use_gpu to True in a compatible CuPy GPU session within free quota. If network is disabled attach operator_faults.jsonl and training/faults.jsonl.gz as inputs. Otherwise the notebook fetches and verifies the two public files. Download ranker.json into training/ and restart the app. The repository already includes CPU-trained weights.
+
+```sh
+.venv/bin/python training/generate.py
+.venv/bin/python training/train.py
+FULL_TESTS=1 .venv/bin/python -m unittest discover -s tests -v
+```
+
+The [compressed corpus](training/faults.jsonl.gz) has 10,000 seeded synthetic operator cases of 16 input pairs each. The Icarus batch evaluates five operators. Python independently checks the 16-bit answers and masks them to widths 8–16. Each JSON line stores seed, width, faulty and target operator, and expected/actual pairs. Reconstruct operands with training/generate.py. The cases share one template and are not independent RTL projects.
+
+Three logistic classifiers start on the bitwise subset of the original 104 cases, then fine-tune on widths 8–14. For a known faulty bitwise operator, the two-choice classifier selected the target in 1,578 of 1,662 held-out cases at widths 15–16. Arithmetic substitutions have one alternative and are excluded. This evaluates operator selection only. It does not measure localization, complete repair or real-world accuracy. The model prioritizes simulation attempts and never bypasses the checks.
 
 ## First session
 
@@ -56,7 +98,7 @@ Import /tmp/tb.sv and examples/alu/alu.sv together. Adapt the JSON to your own m
 
 ## How diagnosis works
 
-The engine tries small condition, boundary and operator edits in source order. A five-nearest-neighbor ranker orders alternative operator replacements within a line using the expected/actual error patterns. Its 104 synthetic examples cover eight operator substitutions and thirteen input seeds in a single combinational template. This is a narrow heuristic, with no claimed industrial accuracy.
+The engine tries small condition, boundary and operator edits in source order. A five-nearest-neighbor baseline and the fine-tuned classifiers order alternative operator replacements within a line using the expected/actual error patterns. The baseline’s 104 synthetic examples cover eight operator substitutions and thirteen input seeds in a single combinational template. This is a narrow heuristic, with no claimed industrial accuracy.
 
 Search stops at the first passing candidate, 64 trials or a 12-second search budget checked between trials. A candidate must reproduce the original cycle, time, signal and expected values for every check. The first mismatch is an observation, not necessarily the root cause. A patch may overfit the stimulus. Review the diff and test independent cases before adoption. There is no formal proof or sign-off.
 
@@ -78,6 +120,6 @@ python3 -m unittest discover -s tests -v
 python3 siliconbench.py
 ```
 
-SiliconBench regenerates operator_faults.jsonl from paired correct and mutated simulations. Each row records the seed, operators and twenty decimal expected/actual pairs. Don't use this training set as a held-out test. The three included demos are smoke tests.
+SiliconBench regenerates operator_faults.jsonl from paired correct and mutated simulations. Each row records the seed, operators and twenty decimal expected/actual pairs. Don't use this training set as a held-out test. The four included demos are smoke tests.
 
 The Python standard library serves a static HTML/CSS/JavaScript client. engine.py runs Icarus and reads VCD, ranker.py scores substitutions, and silicon.py serves the UI and local model adapter. No telemetry or remote assets.

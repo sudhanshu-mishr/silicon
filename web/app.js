@@ -222,7 +222,9 @@ $("upload").onchange = async (e) => {
   const files = Object.fromEntries(
     await Promise.all(list.map(async (f) => [f.name, await f.text()])),
   );
-  const name = "Import " + (Object.keys(projects).length - 2);
+  let id = 1;
+  while (projects["Import " + id]) id++;
+  const name = "Import " + id;
   projects[name] = {
     files,
     top: "tb",
@@ -404,6 +406,14 @@ function show() {
       '</b></div><div>Actual<b class="fail">' +
       esc(f.actual) +
       "</b></div></div>";
+    const instruction = result.retired?.find((r) => r.cycle === f.cycle);
+    if (instruction)
+      d.innerHTML +=
+        '<p class="fn">PC 0x' +
+        instruction.pc +
+        " · " +
+        esc(instruction.assembly) +
+        "</p>";
     if (patch) {
       d.innerHTML +=
         '<hr><div class="row"><b>Suggested fix</b><span class="spacer"></span><span class="pill">' +
@@ -688,3 +698,177 @@ async function start() {
   if (!previous) run(true);
 }
 start().catch((e) => toast(e.message));
+
+const labOut = $("labResult");
+function loadSpec() {
+  $("spec").value =
+    p.spec ?? JSON.stringify(config.specs[key] || config.specs.alu, null, 2);
+}
+$("spec").oninput = () => {
+  p.spec = $("spec").value;
+  labOut.replaceChildren();
+  persist();
+};
+$("restoreSpec").onclick = () => {
+  delete p.spec;
+  persist();
+  loadSpec();
+  labOut.replaceChildren();
+};
+$("verify").onclick = () => {
+  $("lab").showModal();
+  loadSpec();
+  $("specBody").hidden = true;
+  labOut.innerHTML =
+    "<h3>" +
+    esc(key) +
+    "</h3><p>Trace signal dependencies with Slang, generate a self-checking bench from a JSON reference, or run lint and simulation with Verilator 5. Choose RV32 trace after running the processor demo.</p><p>Graph and cocotb omit the selected testbench. Select the correct bench in Explorer. Use trusted designs only.</p>";
+};
+function drawGraph({ edges, roots }) {
+  const nodes = [...new Set(edges.flatMap(([a, b]) => [a, b]))].sort();
+  if (!nodes.length) {
+    labOut.textContent =
+      "No dependencies found. Check the selected testbench and source files.";
+    return;
+  }
+  labOut.innerHTML =
+    "<p>" +
+    esc(roots.join(", ")) +
+    " · " +
+    nodes.length +
+    " signals · " +
+    edges.length +
+    ' edges. Select a signal or click a connection to follow it.</p><select id="focus" aria-label="Focused signal"></select><div id="net"></div>';
+  const focus = $("focus");
+  focus.replaceChildren(...nodes.map((n) => new Option(n, n)));
+  focus.value =
+    nodes.find((n) =>
+      n.endsWith("." + result?.checks.find((c) => !c.ok)?.name),
+    ) || edges[0][1];
+  function renderNet() {
+    const active = focus.value;
+    $("net").innerHTML =
+      '<div id="drivers"><p>Drivers</p></div><b class="pass">' +
+      esc(active) +
+      '</b><div id="consumers"><p>Loads</p></div>';
+    for (const [a, b, kind] of edges) {
+      function link(id, n) {
+        button(id, esc(n) + " <small>" + esc(kind) + "</small>", () => {
+          focus.value = n;
+          renderNet();
+        });
+      }
+      if (active === b) link("drivers", a);
+      if (active === a) link("consumers", b);
+    }
+  }
+  focus.onchange = renderNet;
+  renderNet();
+}
+function traceTable() {
+  const rows = result?.retired;
+  if (!rows?.length) {
+    labOut.textContent =
+      "Run the RV32 demo first, or emit RETIRE rows from your own bench.";
+    return;
+  }
+  labOut.innerHTML =
+    "<table><tr><th>Cycle</th><th>PC</th><th>Word</th><th>Instruction</th><th>Checks</th></tr>" +
+    rows
+      .map((r) => {
+        const c = result.checks.filter((x) => x.cycle === r.cycle);
+        const status = c.length
+          ? c.every((x) => x.ok)
+            ? "pass"
+            : "fail"
+          : "unchecked";
+        return (
+          "<tr><td>" +
+          r.cycle +
+          "</td><td>" +
+          esc(r.pc) +
+          "</td><td>" +
+          esc(r.word) +
+          "</td><td>" +
+          esc(r.assembly) +
+          '</td><td class="' +
+          status +
+          '">' +
+          status +
+          "</td></tr>"
+        );
+      })
+      .join("") +
+    "</table>";
+}
+async function lab(mode) {
+  if (busy) return;
+  const specMode = ["specs", "generate", "cocotb"].includes(mode);
+  $("specBody").hidden = !specMode;
+  for (const el of document.querySelectorAll("#lab nav button"))
+    el.classList.toggle("active", el.id === (specMode ? "specs" : mode));
+  labOut.replaceChildren();
+  if (mode === "specs") return;
+  if (mode === "retire") return traceTable();
+  lock(true);
+  labOut.textContent = "Running " + mode + " locally…";
+  try {
+    const obj = await api("lab", {
+      mode,
+      files: p.files,
+      bench: p.bench,
+      top: p.top,
+      spec: specMode ? JSON.parse($("spec").value) : undefined,
+    });
+    if (mode === "graph") return drawGraph(obj);
+    if (mode === "generate") {
+      labOut.innerHTML =
+        '<p class="pass">' +
+        obj.rows.length +
+        " samples generated. This will replace the selected testbench in your browser copy.</p>";
+      button("labResult", "Replace " + esc(p.bench) + " & debug", () => {
+        if (!confirm("Replace " + p.bench + " with the generated testbench?"))
+          return;
+        p.files[p.bench] = obj.source;
+        p.top = "tb";
+        $("top").value = "tb";
+        openFile(p.bench);
+        changed();
+        $("lab").close();
+        run(true);
+      });
+      button("labResult", "Download tb.sv", () =>
+        download("tb.sv", obj.source),
+      );
+      const pre = document.createElement("pre");
+      pre.textContent = obj.source;
+      labOut.append(pre);
+    } else {
+      labOut.innerHTML =
+        '<b class="' +
+        (obj.ok ? "pass" : "fail") +
+        '">' +
+        (obj.ok ? "Tool completed" : "Tool failed") +
+        "</b><pre>" +
+        esc(obj.log) +
+        "</pre>";
+    }
+  } catch (e) {
+    labOut.textContent = e.message;
+  } finally {
+    lock(false);
+  }
+}
+for (const m of [
+  "graph",
+  "specs",
+  "generate",
+  "lint",
+  "assert",
+  "cocotb",
+  "retire",
+])
+  $(m).onclick = () => lab(m);
+$("lab").oncancel = (e) => {
+  if (busy) e.preventDefault();
+};

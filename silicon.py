@@ -9,7 +9,9 @@ import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+import analysis_rtl
 import engine
+import verification
 
 MODEL = os.getenv("SILICON_MODEL", "qwen2.5-coder:1.5b")
 
@@ -77,6 +79,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(
                 dict(
                     examples=engine.examples(),
+                    specs={
+                        p.parent.name: json.loads(p.read_text())
+                        for p in (engine.ROOT / "examples").glob("*/spec.json")
+                    },
                     model=MODEL,
                     installed=bool(shutil.which("iverilog") and shutil.which("vvp")),
                 )
@@ -104,6 +110,19 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/ask":
                 return self.reply(ask(data))
             files, top = data["files"], data["top"]
+            if self.path == "/api/lab":
+                mode = data["mode"]
+                if mode == "generate":
+                    return self.reply(verification.compile_spec(data["spec"]))
+                if mode in ("graph", "cocotb"):
+                    files = {n: v for n, v in files.items() if n != data.get("bench")}
+                if mode == "graph":
+                    return self.reply(analysis_rtl.dependencies(files))
+                if mode in ("lint", "assert", "cocotb"):
+                    return self.reply(
+                        verification.tools(files, top, mode, data.get("spec"))
+                    )
+                raise ValueError("Unknown action")
             if self.path == "/api/debug":
                 result = engine.diagnose(files, top, data["bench"])
             elif self.path == "/api/run":
@@ -118,6 +137,10 @@ class Handler(BaseHTTPRequestHandler):
             OSError,
             IndexError,
             StopIteration,
+            SyntaxError,
+            AttributeError,
+            RuntimeError,
+            RecursionError,
         ) as e:
             self.reply(dict(error=str(e) or "Invalid trace"), 400)
 

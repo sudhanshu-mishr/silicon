@@ -1,0 +1,9 @@
+{
+  "module": "counter",
+  "inputs": { "reset": 1, "enable": 1 },
+  "clock": "clk",
+  "outputs": { "count": 8 },
+  "reference": { "count": "0 if reset else count+1 if enable else count" },
+  "stimulus": [{ "reset": 1 }, { "reset": 0, "enable": 1 }],
+  "cycles": 32
+}

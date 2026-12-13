@@ -1,0 +1,3 @@
+pyslang==8.1.0
+cocotb==1.9.2
+numpy>=1.24,<3

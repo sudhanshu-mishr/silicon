@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 from ranker import votes
+from rvtrace import retire
 
 ROOT = Path(__file__).parent
 NAME = re.compile(
@@ -161,6 +162,7 @@ def simulate(files, top="tb", waves=True):
             status=status,
             log=log,
             checks=checks,
+            retired=retire(log),
             wave=trace(d / "trace.vcd") if waves else {},
         )
 
@@ -174,6 +176,9 @@ def mutations(line):
             line[: m.start(1)] + ("" if m[1] else "!") + line[m.end(1) :],
             "Reverse the condition polarity",
         )
+    code = re.sub(
+        r"\[[^\]]+\]|\b\d+'[bhdoBHDO][a-fA-F0-9_]+", lambda m: " " * len(m[0]), code
+    )
     for m in re.finditer(r"(?<![\w\x27])([1-9]\d{0,3})(?![\w\x27])", code):
         for delta in (1, -1):
             yield (

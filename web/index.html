@@ -21,7 +21,8 @@
     ></button>
     <input id="upload" type="file" multiple accept=".sv,.v" hidden />
     <span class="spacer"></span><span id="online"></span>
-    <button id="help" data-icon="help" title="Setup & help"></button>
+    <button id="verify" data-icon="wave">Verify</button
+    ><button id="help" data-icon="help" title="Setup & help"></button>
     <button id="run" data-icon="play">Run</button
     ><button class="primary" id="debug" data-icon="spark">Debug RTL</button>
   </header>
@@ -98,6 +99,34 @@
       <div id="output"></div>
     </section>
   </main>
+  <dialog id="lab">
+    <form method="dialog"><button style="float: right">Close</button></form>
+    <h2>Verification lab</h2>
+    <nav>
+      <button id="graph">Signal graph</button
+      ><button id="specs">Test generator</button><button id="lint">Lint</button
+      ><button id="assert">Run Verilator</button
+      ><button id="retire">RV32 trace</button>
+    </nav>
+    <div id="specBody" hidden>
+      <p>
+        Edit the reference specification for your RTL. The clock is optional.
+        With a clock, outputs in expressions refer to the previous expected
+        values, initially zero. Use a reset stimulus for sequential designs.
+      </p>
+      <textarea
+        id="spec"
+        spellcheck="false"
+        aria-label="Reference specification"
+      ></textarea>
+      <div class="row">
+        <button id="generate" class="primary">Generate bench + SVA</button
+        ><button id="cocotb">Run cocotb</button
+        ><button id="restoreSpec">Restore spec</button>
+      </div>
+    </div>
+    <div id="labResult"></div>
+  </dialog>
   <dialog id="guide">
     <form method="dialog"><button style="float: right">Close</button></form>
     <h2>Using Silicon AI</h2>

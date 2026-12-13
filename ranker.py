@@ -48,4 +48,14 @@ def votes(checks):
         )
         for distance, good in neighbors[:5]:
             counts[f"Change {op} to {good}"] += 1 / (1 + distance)
+    for op, model in trained().items():
+        score = sum(a * b for a, b in zip((*point, 1), model["weights"]))
+        preferred = model["labels"][int(score >= 0)]
+        counts[f"Change {op} to {preferred}"] += 10
     return counts
+
+
+@lru_cache(maxsize=1)
+def trained():
+    path = Path(__file__).parent / "training/ranker.json"
+    return json.loads(path.read_text())["models"] if path.exists() else {}

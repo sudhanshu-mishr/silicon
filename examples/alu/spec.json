@@ -1,0 +1,10 @@
+{
+  "module": "alu",
+  "inputs": { "a": 8, "b": 8, "op": 2 },
+  "outputs": { "result": 8 },
+  "reference": {
+    "result": "a+b if op==0 else a-b if op==1 else a^b if op==2 else a&b"
+  },
+  "stimulus": [{ "a": 3, "b": 3, "op": 2 }],
+  "cycles": 32
+}
