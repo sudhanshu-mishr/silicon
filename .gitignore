@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.vcd
+*.vvp
+.venv/
+.ruff_cache/
