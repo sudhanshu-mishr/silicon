@@ -266,5 +266,30 @@ const Synthesis = (() => {
         }
       : null;
   }
-  return { stop, rtl, array, metrics };
+  function dense(box, { files, report: r }) {
+    const design = Object.fromEntries(
+      ["network.sv", "weights.hex", "bias.hex"].map((k) => [k, files[k]]),
+    );
+    const opts = show(
+      box,
+      () => [
+        {
+          files: design,
+          top: "silicon_dense",
+          units: ["network.sv"],
+          label:
+            "Dense · " +
+            r.lanes +
+            " lanes · " +
+            r.bits +
+            " bit" +
+            (r.pipe ? " · pipelined" : ""),
+        },
+      ],
+      "dense classifier",
+    );
+    opts.innerHTML =
+      "<p>Maps the classifier, parameter memories, control and activation banks. Large ROMs can require substantial memory. Results include auxiliary arithmetic.</p>";
+  }
+  return { stop, rtl, array, metrics, dense };
 })();

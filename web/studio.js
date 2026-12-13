@@ -852,6 +852,9 @@ if (live) {
   $("info").textContent = "Open editor";
   $("info").onclick = () => location.assign("/");
 }
-view =
-  location.hash === "#ml" ? "ml" : location.hash === "#pcb" ? "pcb" : "rtl";
+view = ["#ml", "#accelerator"].includes(location.hash)
+  ? "ml"
+  : location.hash === "#pcb"
+    ? "pcb"
+    : "rtl";
 draw();

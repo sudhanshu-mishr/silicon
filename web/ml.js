@@ -9,6 +9,7 @@ const MLStudio = (() => {
     "Array lab",
     "LLM memory",
     "Design search",
+    "Accelerator Studio",
   ];
   const settings = { limit: 100, reserve: 8, accuracy: 95, goal: "Balanced" };
   const llm = {
@@ -31,7 +32,7 @@ const MLStudio = (() => {
   let results = [32, 8, 4].map((b) =>
     M.evaluate(model, b, M.csv(model, MLDemo.rows.join("\n"))),
   );
-  let section = 0,
+  let section = location.hash === "#accelerator" ? 5 : 0,
     selected = 0,
     precision = 8,
     n = 4,
@@ -179,6 +180,9 @@ const MLStudio = (() => {
         bytes = next;
         model = data.m;
         results = data.results;
+        denseSamples = data.samples;
+        includeRows = kind === "demo";
+        lastDense = null;
         isDemo = kind === "demo";
         check = null;
         selected = 0;
@@ -187,7 +191,7 @@ const MLStudio = (() => {
         limits.floor = settings.accuracy;
         runSheet = null;
         verifiedLayers.clear();
-        section = 0;
+        section = kind === "csv" && section === 5 ? 5 : 0;
         open();
       };
       worker.postMessage({
@@ -245,6 +249,7 @@ const MLStudio = (() => {
             settings,
             targets,
             board: PCB.design(),
+            denseAccelerator: lastDense,
             estimates: model.complete && model.allFloat ? ranking() : [],
             arrayCheck: check,
             designSearch: runSheet,
@@ -259,8 +264,254 @@ const MLStudio = (() => {
         ),
       ),
     );
-    [explore, optimize, arrayLab, memory, designSearch][section]($("mlPage"));
+    [explore, optimize, arrayLab, memory, designSearch, denseStudio][section](
+      $("mlPage"),
+    );
   }
+  let denseSamples = M.csv(model, MLDemo.rows.join("\n")),
+    includeRows = true,
+    lastDense = null;
+  const design = {
+    bits: 12,
+    frac: 6,
+    budget: 4,
+    deadline: 1000,
+    goal: "fast",
+    pipe: false,
+  };
+  function denseStudio(page) {
+    let layers;
+    try {
+      layers = Dense.network(model);
+    } catch (e) {
+      page.innerHTML =
+        '<div class="card pad"><h2>Accelerator Studio</h2><p>' +
+        esc(e.message) +
+        "</p><p>Supports batch-one ONNX and TFLite dense chains, optional biases and ReLU, and final Softmax for classification.</p></div>";
+      return;
+    }
+    const d = design;
+    page.innerHTML =
+      '<div class="between"><div><h2>Accelerator Studio</h2><p>' +
+      esc(model.name) +
+      " · " +
+      layers.length +
+      " dense stages · " +
+      fmt(model.macs) +
+      " MACs per input</p></div>" +
+      button("DenseCSV", "Load labeled CSV") +
+      '</div><form class="card pad" id="mlDesign"><div class="mlFields">' +
+      select(
+        "Width",
+        "Signed precision",
+        [8, 12, 16].map((b) => [b, b + " bits"]),
+        d.bits,
+      ) +
+      number("Frac", "Fractional bits", d.frac, 0, d.bits - 1) +
+      select(
+        "Budget",
+        "Multiplier budget",
+        [1, 2, 4, 8].map((n) => [n, n + " lanes"]),
+        d.budget,
+      ) +
+      number("Deadline", "Max cycles", d.deadline, 1, 1000000) +
+      select(
+        "Goal",
+        "Select architecture",
+        [
+          ["fast", "Fewest cycles"],
+          ["small", "Fewest multipliers"],
+        ],
+        d.goal,
+      ) +
+      select(
+        "Pipeline",
+        "Product stage",
+        [
+          [0, "Direct"],
+          [1, "Registered"],
+        ],
+        +d.pipe,
+      ) +
+      select(
+        "Vectors",
+        "Test inputs",
+        [
+          [0, "Synthetic probes"],
+          ...(denseSamples.length
+            ? [[1, isDemo ? "Demo validation" : "Include CSV features"]]
+            : []),
+        ],
+        +includeRows,
+      ) +
+      '</div><p>Weights and biases are embedded in every project. Including validation data also writes quantized inputs to the bench files. Uploaded CSV features are excluded by default.</p></form><div id="mlDense"></div>';
+    on("DenseCSV", () => $("mlCsv").click());
+    const box = $("mlDense");
+    function refresh(e) {
+      e?.preventDefault();
+      const id = ++runId;
+      Synthesis.stop();
+      lastDense = null;
+      $("mlFrac").max = +$("mlWidth").value - 1;
+      if (!$("mlDesign").checkValidity()) {
+        box.textContent =
+          "Enter a valid deadline and a fractional width smaller than the word length.";
+        return;
+      }
+      Object.assign(d, {
+        bits: +$("mlWidth").value,
+        frac: +$("mlFrac").value,
+        budget: +$("mlBudget").value,
+        deadline: +$("mlDeadline").value,
+        pipe: !!+$("mlPipeline").value,
+        goal: $("mlGoal").value,
+      });
+      includeRows = !!+$("mlVectors").value;
+      const rows = Dense.plans(layers, d.bits);
+      const best = Dense.choose(rows, d.budget, d.deadline, d.goal, d.pipe);
+      const compare =
+        '<div class="card pad"><h2>Architecture comparison</h2>' +
+        table(
+          ["Lanes", "Products", "Cycles", "ROM", "MAC utilization", "Decision"],
+          rows.map((r) => [
+            r.lanes,
+            r.pipe ? "Registered" : "Direct",
+            fmt(r.cycles),
+            size(r.rom),
+            fmt(r.util) + "%",
+            r === best
+              ? "✓ Selected"
+              : [
+                  r.pipe !== d.pipe ? "Stage" : "",
+                  r.lanes > d.budget ? "Budget" : "",
+                  r.cycles > d.deadline ? "Deadline" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || "Eligible",
+          ]),
+        ) +
+        "<p>Cycles run from input acceptance to done. A registered product stage adds one drain clock per neuron. A shorter combinational path may support a higher clock. Confirm timing on the target device.</p></div>";
+      if (!best) {
+        box.innerHTML =
+          '<p class="mlWarn">No design meets this cycle limit and multiplier budget.</p>' +
+          compare;
+        return;
+      }
+      let project;
+      try {
+        project = Dense.build(
+          layers,
+          d.bits,
+          d.frac,
+          best,
+          includeRows ? denseSamples : [],
+        );
+        RTL.validate(project.files);
+      } catch (e) {
+        box.textContent = e.message;
+        return;
+      }
+      const { files, report: r } = project;
+      const state = (lastDense = { ...r, verification: null });
+      const node = (a, b) =>
+        "<div><small>" + a + "</small><b>" + b + "</b></div>";
+      const percent = (x) => (x == null ? "Unlabeled" : fmt(x) + "%");
+      box.innerHTML =
+        '<div class="card pad denseBoard"><div class="between"><h2>Shared datapath</h2><span>Signed ' +
+        r.bits +
+        "-bit · scale 1/" +
+        r.scale +
+        '</span></div><div class="denseFlow">' +
+        [
+          node("INPUT", r.input + " features"),
+          node("ACTIVATIONS", "2 × " + r.width + " words"),
+          node("MAC ARRAY", r.lanes + " multipliers"),
+          node("ACCUMULATE", "48-bit sum"),
+          node("OUTPUT", r.output + " scores"),
+        ].join("<i>→</i>") +
+        '</div><div class="denseFlow">' +
+        node("PARAMETER ROM", size(r.rom)) +
+        node("CONTROLLER", "MAC → " + (r.pipe ? "Drain → " : "") + "Write") +
+        node("DECISION", "Argmax") +
+        "</div></div>" +
+        stats([
+          ["Cycles per input", fmt(r.cycles)],
+          ["Activation banks", size(r.activationBytes)],
+          ["Fixed top-1", percent(r.accuracy)],
+          ["Float top-1", percent(r.floatAccuracy)],
+        ]) +
+        '<div class="card pad"><div class="between"><h2>End-to-end verification</h2><div class="row">' +
+        button("VerifyNet", "Verify network", "action") +
+        button("EditNet", "Open in My RTL") +
+        button("Zip", "Download ZIP", "dark") +
+        '</div></div><p role="status" id="mlNetStatus">RTL pending · ' +
+        r.count +
+        " " +
+        (includeRows ? "validation rows" : "synthetic probes") +
+        "</p>" +
+        table(
+          ["Stage", "Input", "Output", "Activation", "Clocks"],
+          layers.map((l, i) => [
+            esc(l.name),
+            l.k,
+            l.n,
+            l.relu ? "ReLU" : "Linear",
+            l.n * (Math.ceil(l.k / r.lanes) + 1 + Number(r.pipe)),
+          ]),
+        ) +
+        "<p>Fixed and floating class agreement · " +
+        percent(r.agreement) +
+        " · Score RMSE " +
+        fmt(r.rmse) +
+        " · Clipped parameters " +
+        r.parameterClips +
+        " · Clipped inputs " +
+        r.inputClips +
+        " · Saturated activations " +
+        r.saturations +
+        "</p>" +
+        "<p>Scores are pre-Softmax. Final Softmax is omitted because it preserves the highest class. Each layer uses an arithmetic right shift followed by saturation. Verification compares every score, class and cycle count to an integer reference. At most the first 100 rows and 1,000 scores are used.</p></div>" +
+        compare +
+        '<div id="mlDenseSynth"></div>';
+      Synthesis.dense($("mlDenseSynth"), project);
+      on("EditNet", () => {
+        view = "rtl";
+        draw();
+        openRTL({ ...files });
+      });
+      on("Zip", () =>
+        saveLab("silicon-dense.zip", Dense.archive(fflate, files, state)),
+      );
+      on("VerifyNet", async () => {
+        const status = $("mlNetStatus"),
+          btn = $("mlVerifyNet");
+        btn.disabled = true;
+        status.textContent = "Running generated testbench…";
+        state.verification = null;
+        let engine;
+        try {
+          const { Icarus } = await import("./icarus/dist/browser.js");
+          if (id !== runId) return;
+          engine = await Icarus.load();
+          const out = RTL.analyze(
+            await engine.run(RTL.options(files, "tb", false)),
+          );
+          if (id !== runId) return;
+          state.verification = Dense.verdict(r, out);
+          status.textContent = state.verification.message;
+        } catch (e) {
+          status.textContent = e.message;
+        } finally {
+          engine?.terminate();
+          btn.disabled = false;
+        }
+      });
+    }
+    $("mlDesign").onchange = refresh;
+    $("mlDesign").onsubmit = refresh;
+    refresh();
+  }
+
   function explore(page) {
     const m = model,
       weightsOnly = !m.layers.length;

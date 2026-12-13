@@ -65,7 +65,9 @@ if __name__ == "__main__":
     elif "--recorded" in sys.argv:
         sys.exit("Run npm ci to install AVR8js.")
     yosys_bundle.package(dest / "yosys")
-    for asset in ["synthesis-core.js","synthesis-worker.js","synthesis.js","model-reader.js", "ml-core.js", "accelerator.js", "ml-demo.js", "ml.js", "ml-worker.js", "ml.css", "electronics.js", "instruments.js", "avr-image.js", "schematic.js", "board-core.js", "board.js", "inspect.js", "rtl.js", "rtl-core.js", "studio.js", "logic.js", "lab.js", "studio.css", "studio.html"]:
+    shutil.copy(engine.ROOT / "node_modules/fflate/umd/index.js",dest / "fflate.js")
+    shutil.copy(engine.ROOT / "node_modules/fflate/LICENSE",dest / "fflate-license.txt")
+    for asset in ["dense.js","synthesis-core.js","synthesis-worker.js","synthesis.js","model-reader.js", "ml-core.js", "accelerator.js", "ml-demo.js", "ml.js", "ml-worker.js", "ml.css", "electronics.js", "instruments.js", "avr-image.js", "schematic.js", "board-core.js", "board.js", "inspect.js", "rtl.js", "rtl-core.js", "studio.js", "logic.js", "lab.js", "studio.css", "studio.html"]:
         shutil.copy(
             engine.ROOT / "web" / asset,
             dest / ("index.html" if asset.endswith("html") else asset),

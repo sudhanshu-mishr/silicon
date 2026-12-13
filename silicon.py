@@ -114,6 +114,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(asset.read_bytes(), mime=mime.get(asset.suffix, "text/plain"))
         if self.path == "/avr.js" and (engine.ROOT / "node_modules/avr8js").exists():
             return self.reply(avr_bundle.bundle().encode(), mime="text/javascript")
+        if self.path in ("/fflate.js","/fflate-license.txt"):
+            js = self.path.endswith(".js")
+            asset = engine.ROOT / "node_modules/fflate" / ("umd/index.js" if js else "LICENSE")
+            return self.reply(asset.read_bytes(),mime="text/javascript" if js else "text/plain")
         if self.path == "/studio":
             return self.reply(
                 (engine.ROOT / "web/studio.html").read_bytes(), mime="text/html"
@@ -135,6 +139,7 @@ class Handler(BaseHTTPRequestHandler):
             "/inspect.js": "text/javascript",
             "/rtl.js": "text/javascript",
             "/rtl-core.js": "text/javascript",
+            "/dense.js": "text/javascript",
             "/synthesis.js": "text/javascript",
             "/synthesis-core.js": "text/javascript",
             "/synthesis-worker.js": "text/javascript",

@@ -2,6 +2,7 @@
   "dependencies": {
     "@yowasp/yosys": "0.60.1054",
     "avr8js": "0.21.1",
+    "fflate": "0.8.2",
     "iverilog-wasm": "12.0.0-rc.1"
   }
 }

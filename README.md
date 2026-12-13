@@ -1,5 +1,18 @@
 # Silicon AI · ML, PCB and RTL Studio
 
+## Accelerator Studio · v1.3 preview
+
+Open `/#accelerator` or choose ML Studio → Accelerator Studio. Start with the demo or open a supported ONNX or TFLite classifier. Select a word length, fractional precision, cycle limit, product stage and multiplier budget. **Verify network** runs the whole generated classifier in Icarus. **Synthesize** maps the datapath, parameter memories, activation banks and controller with Yosys. **Open in My RTL** transfers an editable copy with trace capture initially off. **Download ZIP** includes SystemVerilog, ROMs, test vectors, a self-checking bench, exact replay instructions and a JSON report. Local ZIP compression uses [fflate](https://github.com/101arrowz/fflate).
+
+- The generator accepts a single batch-one FP32 chain with embedded dense weights, optional vector biases, Identity, post-dense ReLU and optional final Softmax. Scores are pre-Softmax and prediction is the first maximal class. Limits are 12 dense layers, 128 inputs or outputs per layer and 16,384 total weight uses per inference. A CNN or transformer cannot be compiled by this generator.
+- One shared bank of 1, 2, 4 or 8 parallel signed multipliers processes one neuron at a time. Two activation banks alternate between layers. Unused lanes and spare ROM addresses are zero-filled. A 48-bit accumulator adds products and the scaled bias. Registering the products adds a drain clock per neuron. A stage with K inputs and N neurons takes N × (ceil(K / lanes) + 1 + registered) clocks from acceptance, with one write per neuron. The selector minimizes cycles or lanes among feasible designs at the chosen pipeline setting. Timing in seconds needs a measured target clock.
+- Inputs and weights use 8, 12 or 16 signed bits with F fractional bits. Scale by 2^F, round to nearest with ties toward positive infinity, then clamp. Bias uses 2^(2F). Each layer shifts its sum right by F, applies optional ReLU and saturates. Compare clipping, saturation, score RMSE, class agreement and labeled accuracy separately. These figures differ from Model's weight-only experiments.
+- Uploaded data defaults to six synthetic probes. To check real samples, load a labeled CSV and select **Include CSV features**. The first 100 rows or 1,000 scores, whichever limit comes first, are used. Model parameters are always included in the project. Including CSV features embeds quantized inputs in the files. Keep sensitive exports private.
+- With the synthetic demo, four direct lanes, 12 bits and F = 6, the processor takes 63 cycles. The registered variant takes 82. Each passes 500 comparisons over 100 inferences covering all three scores, class and cycles. The fixed-point model correctly labels 96 samples versus 97 for floating point. Icarus checks the reference vectors only. Hardware deployment requires supported ROM initialization and target-specific interface, resource and timing checks.
+
+Run `node --test tests/dense.cjs` after `npm ci` for architecture selection, TFLite parity, archive integrity, Icarus execution and Yosys tests.
+
+
 ## Browser synthesis · v1.2 preview
 
 In **My RTL**, load Verilog or supported SystemVerilog, select the design top and design files, exclude testbenches, and choose **Synthesize**. The synthesis top is independent of the simulation top. The default adder intentionally drops its carry. A smaller implementation can still be incorrect, so rerun the testbench after source changes.

@@ -221,3 +221,54 @@
 #mlSweep tbody tr:hover {
   background: #f5f7fa;
 }
+#mlDense {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#mlApp .denseBoard {
+  background: radial-gradient(circle at 15% 0, #373450, #171927);
+  color: white;
+}
+.denseBoard span {
+  font: 12px var(--mono);
+  color: #cec7fa;
+}
+.denseFlow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.denseFlow div {
+  flex: 1 1 106px;
+  display: grid;
+  gap: 6px;
+  border: 1px solid #ffffff38;
+  background: #ffffff0d;
+  border-radius: 10px;
+  padding: 14px;
+}
+.denseFlow small {
+  color: var(--mint);
+  font: 11px var(--mono);
+  letter-spacing: 0.6px;
+}
+.denseFlow b {
+  font-weight: 500;
+}
+.denseFlow i {
+  color: #b8a9ff;
+}
+#mlNetStatus {
+  padding: 12px;
+  background: #f1effc;
+  border-radius: 10px;
+  white-space: pre-wrap;
+}
+@media (max-width: 740px) {
+  .denseFlow i {
+    display: none;
+  }
+}

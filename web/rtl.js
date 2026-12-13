@@ -579,10 +579,10 @@ const openRTL = (() => {
         return;
       if (!backup) backup = { files, active, sample, top, trace };
       files = incoming;
-      active = "silicon_tile.sv";
+      active = incoming["network.sv"] ? "network.sv" : "silicon_tile.sv";
       sample = false;
       top = "tb";
-      trace = true;
+      trace = !incoming["network.sv"];
       result = undo = null;
       notice = message = tool = "";
     }
