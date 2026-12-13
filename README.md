@@ -1,5 +1,24 @@
 # Silicon AI · ML, PCB and RTL Studio
 
+## Repair lab and Board twin · v1.6 preview
+
+**Try the demo** at `/#repair`. Run optimization with the default score protection, then choose RTL + board synthesis to include real iCE40 resource counts. All analysis runs on the client. The search uses local deterministic rules and simulation. It needs no external AI service.
+
+### What a passing repair means
+
+- Start with the current Accelerator Studio configuration. The optimizer considers up to 576 dense classifier configurations. The baseline plus up to two alternatives run in Icarus. The shortlist favors a second width or lane count for diversity. Optional Yosys mapping checks device limits and your LUT budget. Area ranking then uses measured LUT counts on this shortlist. This does not guarantee global optimality, routing success or a power reduction.
+- The first 100 labeled inputs are eligible, limited to 1,000 output scores. With five or more inputs, the last fifth (rounded up) is reserved for one check of the selected candidate. The split is deterministic and is not stratified. Upload a separate representative evaluation set for production decisions. Without data, six probes produce provisional results only.
+- Each simulated implementation must match its own integer model. A second check compares quantized classes with the floating model, rejects new disagreements on previously matching rows and enforces accuracy and agreement floors. Default score protection additionally rejects increased score RMSE, parameter clips, input clips or saturation count on either split. If the final check fails, the optimizer withholds the handoff and does not try a second candidate on those rows.
+- Counterfactuals change lane count, word length or product staging in isolation where possible. The JSON report includes model name, settings, predictions, validation and selected resources. The RTL ZIP contains weights and quantized examples. Keep both private when appropriate.
+- Design DNA is off by default. Enable it per run and click **Remember selection** after validation to store one of up to 64 recent decisions in this browser. Accepted architecture frequencies for the same layer shapes, FPGA and objective break ties. No weights or examples are stored by this memory. Clear saved decisions to remove it.
+- For your own RTL, run a self-checking bench in **My RTL** and select **Find repairs**. The search tries up to 16 single edits and, when needed, up to 12 non-overlapping pairs in a single source file under a shared 30-second search budget. Tests must retain the same ordered CHECK identifiers, times and expected values. Review candidates before applying. Rerun independent tests, since a passing bench is not a formal proof.
+
+### Board twin and India sourcing
+
+At `/#twin`, feed a numeric CSV without headers into the AVR alarm reference and generated dense RTL. Columns are reading, observed LED (0 or 1), predicted class and accelerator cycles. Only the reading is mandatory. Use up to 32 rows within the score limit. A reading is normalized by subtracting the offset and dividing by the scale. Other features come from the first included example or zeros. Confirm the channel mapping for your model. This is synchronized replay with optional user observations, not a physical board connection. The AVR model uses equivalent ports for non-Uno profiles.
+
+Enter one local quote per line as `ESP32,390,25,7` (illustrative INR price, available units and lead days). **Require quotes** excludes missing entries. The comparison uses compatible controller and module substitutions, per-unit assembly, aggregate component area and batch budget. It has no live inventory feed and does not check board routing or manufacturing tolerances. FPGA, programming, enclosure, taxes and shipping are excluded. Applying an option changes the current PCB working design.
+
 ## Design advisor · v1.5 preview
 
 Open `/#advisor` or choose ML Studio → Design advisor. The browser searches supported dense classifiers locally. With the demo, 36 signed fixed-point formats × four lane counts × two product stages × two ROM read modes give 576 configurations. A worker evaluates each numeric format once because these schedules share arithmetic. Only the requested shortlist is simulated or synthesized.

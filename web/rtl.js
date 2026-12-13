@@ -175,9 +175,27 @@ const openRTL = (() => {
           jump(row, e, e.file + ":" + e.line + " · " + e.module);
           const change = document.createElement("code");
           change.textContent = e.from + " → " + (e.to || "(remove)");
+          if (e.pair)
+            change.textContent +=
+              "  +  line " +
+              e.pair.line +
+              " · " +
+              e.pair.from +
+              " → " +
+              (e.pair.to || "(remove)");
           const status = document.createElement("strong");
           status.textContent =
-            e.verdict + (e.preferred ? " · tried first by model" : "");
+            e.verdict +
+            (repair && e.regressions != null
+              ? " · " +
+                e.matched +
+                "/" +
+                result.checks.length +
+                " matched · " +
+                e.regressions +
+                " regressions"
+              : "") +
+            (e.preferred ? " · tried first by model" : "");
           row.append(change, status);
           if (e.verdict === "Candidate") {
             const apply = document.createElement("button");

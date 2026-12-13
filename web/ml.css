@@ -321,3 +321,44 @@
 #advOutput .card {
   min-width: 0;
 }
+#mlApp .dnaOpt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 14px;
+}
+#mlApp .dnaOpt input {
+  width: auto;
+}
+#mlApp #twReplay,
+#mlApp #twPlan,
+#twResult,
+#twQuote {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+#mlApp textarea {
+  width: 100%;
+  background: #fafafc;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 10px;
+  font: 13px/1.6 var(--mono);
+  resize: vertical;
+}
+#rpState {
+  color: #5132aa;
+  font-weight: 600;
+  padding: 14px 18px;
+  background: #f3efff;
+  border-radius: 12px;
+}
+#rpResults .card {
+  min-width: 0;
+}
+#rpForm .row,
+#rpResults .row {
+  margin-top: 14px;
+}

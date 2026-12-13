@@ -450,6 +450,8 @@ const Inspect = (() => {
       .slice(0, 16);
   }
   function apply(files, e) {
+    // Both offsets refer to the original file. Apply the later edit first.
+    if (e.pair) return apply(apply(files, e.pair), { ...e, pair: null });
     const s = files[e.file];
     if (s.slice(e.at, e.at + e.from.length) !== e.from)
       throw Error("Code changed. Run again.");
@@ -470,9 +472,10 @@ const Inspect = (() => {
       );
     const results = [];
     const start = Date.now();
-    for (const change of changes) {
+    const queue = [...changes];
+    for (const change of queue) {
       if (Date.now() - start > 30000) break;
-      progress(results.length + 1, changes.length);
+      progress(results.length + 1, queue.length);
       const trial = await simulate(apply(files, change));
       const same =
         trial.checks.length === baseline.checks.length &&
@@ -499,9 +502,35 @@ const Inspect = (() => {
         ...change,
         verdict,
         matched: trial.checks.length - trial.bad.length,
+        regressions: same
+          ? trial.checks.filter((c, i) => !c.ok && baseline.checks[i].ok).length
+          : null,
       });
+      if (
+        repair &&
+        results.length === changes.length &&
+        !results.some((r) => r.verdict === "Candidate")
+      ) {
+        // Extend the most promising partial fixes without changing the bench.
+        const ranked = results
+          .filter((r) => r.verdict === "Still fails")
+          .sort(
+            (a, b) => a.regressions - b.regressions || b.matched - a.matched,
+          );
+        const seen = new Set();
+        for (const first of ranked)
+          for (const second of ranked) {
+            if (queue.length >= changes.length + 12) break;
+            if (first.file !== second.file) continue;
+            const [a, b] = [first, second].sort((x, y) => x.at - y.at);
+            const id = JSON.stringify([a.file, a.at, a.to, b.at, b.to]);
+            if (a.at + a.from.length > b.at || seen.has(id)) continue;
+            seen.add(id);
+            queue.push({ ...a, pair: b });
+          }
+      }
     }
-    return { repair, results, total: changes.length };
+    return { repair, results, total: queue.length };
   }
   return { predict, parse, tree, cone, bench, ops, edits, apply, experiment };
 })();

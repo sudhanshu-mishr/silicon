@@ -12,6 +12,8 @@ const MLStudio = (() => {
     "Accelerator Studio",
     "FPGA lab",
     "Design advisor",
+    "Repair lab",
+    "Board twin",
   ];
   const settings = { limit: 100, reserve: 8, accuracy: 95, goal: "Balanced" };
   const llm = {
@@ -35,13 +37,17 @@ const MLStudio = (() => {
     M.evaluate(model, b, M.csv(model, MLDemo.rows.join("\n"))),
   );
   let section =
-      location.hash === "#advisor"
-        ? 7
-        : location.hash === "#fpga"
-          ? 6
-          : location.hash === "#accelerator"
-            ? 5
-            : 0,
+      location.hash === "#repair"
+        ? 8
+        : location.hash === "#twin"
+          ? 9
+          : location.hash === "#advisor"
+            ? 7
+            : location.hash === "#fpga"
+              ? 6
+              : location.hash === "#accelerator"
+                ? 5
+                : 0,
     selected = 0,
     precision = 8,
     n = 4,
@@ -126,6 +132,7 @@ const MLStudio = (() => {
     if ($("mlNote")) $("mlNote").textContent = s;
   };
   function stop() {
+    RepairUI.stop();
     AdvisorUI.stop();
     FPGALab.stop();
     Synthesis.stop();
@@ -202,7 +209,8 @@ const MLStudio = (() => {
         limits.floor = settings.accuracy;
         runSheet = null;
         verifiedLayers.clear();
-        section = section === 7 ? 7 : kind === "csv" && section === 5 ? 5 : 0;
+        section =
+          section >= 7 ? section : kind === "csv" && section === 5 ? 5 : 0;
         open();
       };
       worker.postMessage({
@@ -284,6 +292,8 @@ const MLStudio = (() => {
       denseStudio,
       fpgaPage,
       advisorPage,
+      advisorPage,
+      advisorPage,
     ][section]($("mlPage"));
   }
   let denseSamples = M.csv(model, MLDemo.rows.join("\n")),
@@ -298,7 +308,26 @@ const MLStudio = (() => {
     pipe: false,
   };
   function advisorPage(page) {
-    AdvisorUI.open(page, {
+    (section === 7
+      ? AdvisorUI.open
+      : section === 8
+        ? RepairUI.open
+        : RepairUI.twin)(page, {
+      design,
+      toTwin: (r) => {
+        Object.assign(design, {
+          bits: r.bits,
+          frac: r.frac,
+          budget: r.lanes,
+          deadline: r.cycles,
+          goal: "fast",
+          pipe: r.pipe,
+          sync: r.sync,
+        });
+        lastDense = null;
+        section = 9;
+        open();
+      },
       model,
       samples: includeRows ? denseSamples : [],
       isDemo,

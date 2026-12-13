@@ -604,6 +604,13 @@ const PCB = (() => {
     open,
     pause,
     design: () => structuredClone(c),
+    useBoard(next) {
+      const clean = { ...B.validate(next), lab: E.config(next) };
+      if (E.checks(clean).length) throw Error("Resolve board conflicts first.");
+      c = clean;
+      reset();
+      mode = "Wire";
+    },
     setTarget(name) {
       c.chip = name;
       mode = "Wire";
