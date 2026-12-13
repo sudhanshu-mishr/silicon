@@ -116,6 +116,7 @@ const MLStudio = (() => {
     if ($("mlNote")) $("mlNote").textContent = s;
   };
   function stop() {
+    Synthesis.stop();
     clearInterval(play);
     play = null;
     task?.terminate();
@@ -660,6 +661,7 @@ const MLStudio = (() => {
     });
   }
   const limits = {
+    cellCap: 0,
     pe: 64,
     buffer: 512,
     clock: 200,
@@ -695,6 +697,7 @@ const MLStudio = (() => {
         ],
         limits.goal,
       ) +
+      number("cellCap", "Cell budget · 0 disables", limits.cellCap, 0, 1e9) +
       number("pe", "Max MAC units", limits.pe, 1, 1024) +
       number("buffer", "Tile buffer · B", limits.buffer, 1, 1e9) +
       number("clock", "Clock cap · MHz", limits.clock, 1, 1000) +
@@ -708,7 +711,7 @@ const MLStudio = (() => {
         "any",
       ) +
       number("floor", "Min weight top-1 · %", limits.floor, 0, 100, "any") +
-      '</div><p>Search 2×2, 4×4 and 8×8 arrays at INT4 or INT8 and 50, 100 or 200 MHz. Clock targets are hypothetical. Layer estimates assume fully overlapped transfers and compute.</p></form><div id="mlSweep"></div>';
+      '</div><p>Search 2×2, 4×4 and 8×8 arrays at INT4 or INT8 and 50, 100 or 200 MHz. Run synthesis in Array lab to populate generic cell counts. A positive cell budget requires a result from this tab. Clock targets are hypothetical. Layer estimates assume fully overlapped transfers and compute.</p></form><div id="mlSweep"></div>';
     const panel = $("mlSweep");
     function run(e) {
       e?.preventDefault();
@@ -725,7 +728,7 @@ const MLStudio = (() => {
         mat = l.matrix;
       let rows;
       try {
-        rows = A.sweep(mat, results, limits);
+        rows = A.sweep(mat, results, limits, Synthesis.metrics);
       } catch (e) {
         panel.textContent = e.message;
         return;
@@ -793,6 +796,8 @@ const MLStudio = (() => {
               "Array",
               "Bits",
               "MHz",
+              "Cells",
+              "Levels",
               "µs",
               "Cycles",
               "Buffer",
@@ -807,6 +812,8 @@ const MLStudio = (() => {
               r.n + "×" + r.n,
               r.bits,
               r.mhz,
+              fmt(r.synthesis?.cells),
+              fmt(r.synthesis?.levels),
               fmt(r.us),
               fmt(r.cycles),
               size(r.buffer),
@@ -928,6 +935,9 @@ const MLStudio = (() => {
       '</div><p role="status" id="mlStatus">' +
       esc(status()) +
       "</p><p>Checks cover one tile, excluding the full network, physical timing and silicon area.</p></div></div>";
+    const synthesis = document.createElement("div");
+    page.append(synthesis);
+    Synthesis.array(synthesis, model, selected, n, precision);
     function paint() {
       const f = t.frames[cycle];
       $("mlGrid").innerHTML = f.sum

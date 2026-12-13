@@ -261,7 +261,7 @@ const Accelerator = (() => {
   }
   // Serialized tile schedule with no reuse between tiles. Each K slice writes
   // a full result tile to a separate accumulator outside the generated array.
-  function sweep(matrix, results, limits) {
+  function sweep(matrix, results, limits, lookup = () => null) {
     const { rows: m, k, n: cols } = matrix;
     const rows = [];
     for (const n of [2, 4, 8])
@@ -282,6 +282,11 @@ const Accelerator = (() => {
           const accuracy =
             results.find((r) => r.bits === bits)?.accuracy ?? null;
           const gaps = [];
+          const synthesis = lookup(n, bits);
+          if (limits.cellCap > 0) {
+            if (!synthesis) gaps.push("Needs synthesis");
+            else if (synthesis.cells > limits.cellCap) gaps.push("Cells");
+          }
           if (pe > limits.pe) gaps.push("PEs");
           if (buffer > limits.buffer) gaps.push("Buffer");
           if (mhz > limits.clock) gaps.push("Clock");
@@ -289,6 +294,7 @@ const Accelerator = (() => {
           if (limits.floor > 0 && (accuracy == null || accuracy < limits.floor))
             gaps.push("Weight accuracy");
           rows.push({
+            synthesis,
             n,
             bits,
             mhz,

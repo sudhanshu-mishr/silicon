@@ -10,6 +10,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import avr_bundle
+import yosys_bundle
 import analysis_rtl
 import engine
 import hardware
@@ -96,6 +97,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply((engine.ROOT / self.path[1:]).read_bytes())
         if self.path == "/ranker.json":
             return self.reply((engine.ROOT / "training/ranker.json").read_bytes())
+        if self.path.startswith("/yosys/"):
+            name = self.path[7:]
+            try:
+                data = yosys_bundle.asset(name)
+            except FileNotFoundError:
+                return self.reply({}, 404)
+            mime = "application/octet-stream" if name.endswith(".bin") else "text/javascript" if name.endswith(".js") else "text/plain"
+            return self.reply(data, mime=mime)
         if self.path.startswith("/icarus/"):
             root = (engine.ROOT / "node_modules/iverilog-wasm").resolve()
             asset = (root / self.path[len("/icarus/"):]).resolve()
@@ -126,6 +135,9 @@ class Handler(BaseHTTPRequestHandler):
             "/inspect.js": "text/javascript",
             "/rtl.js": "text/javascript",
             "/rtl-core.js": "text/javascript",
+            "/synthesis.js": "text/javascript",
+            "/synthesis-core.js": "text/javascript",
+            "/synthesis-worker.js": "text/javascript",
             "/studio.js": "text/javascript",
             "/logic.js": "text/javascript",
             "/lab.js": "text/javascript",

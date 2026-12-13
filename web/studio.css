@@ -1261,3 +1261,20 @@ dialog p {
 #board .row button {
   white-space: nowrap;
 }
+
+/* Synthesis workbench */
+.syn { margin: 14px 0; min-width:0; border-top:3px solid var(--purple) }
+.syn .row { flex-wrap:wrap }
+.syn label { display:inline-flex; gap:6px; align-items:center; overflow-wrap:anywhere }
+.syn p,.syn summary {font-size:13px;color:var(--gray);margin:8px 0}
+.syn summary{cursor:pointer}
+.syn input {accent-color:var(--purple)}
+#synStatus,.syn pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:210px;overflow:auto;font:12px/1.6 var(--mono)}
+#synStatus:not(:empty){background:#f1effc;border-radius:8px;padding:10px;color:#452c95}
+.synSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.synSummary div{background:#24243d;color:#c9c9dc;font-size:12px;padding:15px;border-radius:10px}
+.synSummary strong{display:block;font:600 21px var(--mono);color:var(--mint);margin-top:6px}
+.synScroll{overflow:auto;max-height:300px}
+.synScroll th{z-index:1}
+.synScroll button{padding:5px 10px}
+#rtlSynth,#synData{min-width:0;max-width:100%}

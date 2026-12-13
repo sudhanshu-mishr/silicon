@@ -1,5 +1,30 @@
 # Silicon AI · ML, PCB and RTL Studio
 
+## Browser synthesis · v1.2 preview
+
+In **My RTL**, load Verilog or supported SystemVerilog, select the design top and design files, exclude testbenches, and choose **Synthesize**. The synthesis top is independent of the simulation top. The default adder intentionally drops its carry. A smaller implementation can still be incorrect, so rerun the testbench after source changes.
+
+In **ML Studio → Array lab**, choose precision and an array size. Enable the comparison checkbox to synthesize three datapaths in one run. Return to **Design search** to inspect optimized cell counts and longest paths. Set a positive cell budget to exclude unmeasured or oversized implementations. Zero disables this constraint. The same generated hardware accepts different streamed weights and is reused across layers and projected clocks. Editing a copy in My RTL creates a separate result.
+
+### Reading the report
+
+The pinned [YoWASP Yosys](https://github.com/YoWASP/yosys) 0.60 runtime loads on demand from this site (about 12 MiB compressed). It runs in a dedicated worker and virtual filesystem using WebAssembly, gzip DecompressionStream and Web Crypto. Use HTTPS or localhost. Closing the panel by navigating away terminates the job. Each design has a two-minute limit. Designs with large memories may exceed browser resources.
+
+The common flow lowers processes, flattens the hierarchy, removes unused logic, checks connections and records pre-mapping operators. It maps memories and saves that state. The baseline uses techmap and opt_clean. The optimized branch adds full optimization and word-width reduction before mapping and full optimization afterward. Both branches run check, stat and ltp -noff. Changes compare those two pass sequences on the same RTL. Neither flow edits your source or proves functional equivalence.
+
+| INT8 array | Baseline cells | Optimized cells | Flip-flop bits | Multiplier operators | Logic levels before → after |
+|---|---:|---:|---:|---:|---:|
+| 2×2 | 6,000 | 2,864 | 160 | 4 | 53 → 39 |
+| 4×4 | 21,920 | 11,520 | 704 | 16 | 53 → 39 |
+| 8×8 | 85,728 | 46,208 | 2,944 | 64 | 53 → 39 |
+
+These are generic mapped datapaths without SoC integration, host buffers or an external controller. The longest topological path is a structural depth estimate. Counts do not establish target DSP usage, physical area, clock closure or power. Use a target library and constrained implementation for those decisions.
+
+**Export runs** saves up to 20 recent records in the silicon.synthesis.v1 JSON format. Each contains the Yosys version, selected units, SHA-256 of the ordered input file map encoded as UTF-8 JSON, pass commands, resource counts and path excerpts. The export can seed a benchmark dataset. Internal names, paths and diagnostics may be sensitive. No automatic collection or model training takes place. Reloading clears history.
+
+Developers can run `npm ci`, `node --test tests/synthesis.cjs` and `python studio.py dist --recorded` to reproduce the synthesis checks and package the static site.
+
+
 ## ML Studio · v1.1 preview
 
 Choose **Design search** for an 18-point layer sweep. Set resource, accuracy and timing constraints, inspect the Pareto set, verify eligible RTL in a batch and open a result in Array lab. Export report captures constraints, rankings and simulation checks. The TFLite importer reads single-subgraph batch-one FP32 dense chains. Download the demo in either graph format to try the same validation CSV.

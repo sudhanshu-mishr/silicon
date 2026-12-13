@@ -294,6 +294,7 @@ const openRTL = (() => {
   }
   function refresh(auto = true) {
     reset();
+    Synthesis.rtl(files);
     suggest(auto);
     $("rtlFile").replaceChildren(...names().map((n) => new Option(n, n)));
     showFile(active);
@@ -595,6 +596,7 @@ const openRTL = (() => {
  <div class="grid"><div class="card"><div class="bar"><span id="rtlKind"></span><select aria-label="Source file" id="rtlFile"></select><div class="grow"></div><button id="rtlAdd">+ New</button><button id="rtlSave">Save</button><button id="rtlRemove">Remove</button></div>
  <div id="rtlEdit"><pre id="rtlLines"></pre><textarea id="rtlCode" wrap="off" aria-label="RTL editor" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="Drop files here or create a source file"></textarea></div></div>
  <div class="card"><div class="bar between"><h2>Results</h2><span id="rtlStatus" class="badge" role="status"></span></div><div id="rtlOutput" class="pad"></div></div></div>
+ <div id="rtlSynth"></div>
  <div id="rtlTrace"></div>
  <details class="card pad"><summary>How to run your own testbench</summary><p>Drop your design and testbench together or add them one at a time. The first upload replaces the example. Use flat filenames with .v, .sv, .vh, .svh, .mem, .hex or .dat extensions. Files compile in selection order. Limit 32 files and 1 MiB. Save edits before refreshing.</p>
  <p>Choose the testbench module as top. Use $finish within 8 seconds of real time. Auto VCD inserts a dump block into a temporary copy of the selected module when no dump commands are detected. The viewer shows up to 32 of the first 256 unique signals. VCD ticks may differ from $time units.</p>
@@ -618,6 +620,7 @@ const openRTL = (() => {
       };
       $("rtlActions").prepend(restore);
     }
+    Synthesis.rtl(files);
     suggest(false);
     $("rtlFile").replaceChildren(...names().map((n) => new Option(n, n)));
     $("rtlKind").textContent = sample ? "Example" : "My files";
@@ -696,6 +699,12 @@ const openRTL = (() => {
         .map((_, i) => i + 1)
         .join("\n");
       reset();
+      if (!$("synTop").value) Synthesis.rtl(files);
+      else {
+        if ($("synRun").disabled) $("synStop").click();
+        $("synStatus").textContent =
+          "Source changed. Synthesize again to update the results.";
+      }
       suggest(!top);
     };
     $("rtlCode").onscroll = (e) =>
