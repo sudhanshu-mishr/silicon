@@ -3,7 +3,13 @@ const MLStudio = (() => {
     E = Electronics,
     A = Accelerator;
   const targets = structuredClone(M.targets);
-  const sections = ["Model", "Optimize", "Array lab", "LLM memory"];
+  const sections = [
+    "Model",
+    "Optimize",
+    "Array lab",
+    "LLM memory",
+    "Design search",
+  ];
   const settings = { limit: 100, reserve: 8, accuracy: 95, goal: "Balanced" };
   const llm = {
     params: 7,
@@ -177,6 +183,9 @@ const MLStudio = (() => {
         selected = 0;
         cycle = 0;
         settings.accuracy = validation ? 95 : 0;
+        limits.floor = settings.accuracy;
+        runSheet = null;
+        verifiedLayers.clear();
         section = 0;
         open();
       };
@@ -198,12 +207,12 @@ const MLStudio = (() => {
       button("File", "↑  Open model", "dark") +
       button("Report", "Export report") +
       "</div></div>" +
-      '<input type="file" hidden id="mlInput" accept=".onnx,.safetensors"><input type="file" hidden id="mlCsv" accept=".csv">' +
+      '<input type="file" hidden id="mlInput" accept=".onnx,.tflite,.safetensors"><input type="file" hidden id="mlCsv" accept=".csv">' +
       '<div class="between mlNav"><div class="row">' +
       sections
         .map((x, i) => button("Tab" + i, x, section === i ? "selected" : ""))
         .join("") +
-      '</div><p>ONNX graphs · SafeTensors weights · 64 MiB</p></div><p role="status" id="mlNote"></p><div id="mlPage"></div></div>';
+      '</div><p>ONNX · TFLite dense · SafeTensors weights · 64 MiB</p></div><p role="status" id="mlNote"></p><div id="mlPage"></div></div>';
     sections.forEach((_, i) =>
       on("Tab" + i, () => {
         section = i;
@@ -237,6 +246,7 @@ const MLStudio = (() => {
             board: PCB.design(),
             estimates: model.complete && model.allFloat ? ranking() : [],
             arrayCheck: check,
+            designSearch: runSheet,
             capacityGiB: capacity,
             llm,
             projection: M.llm(llm),
@@ -248,7 +258,7 @@ const MLStudio = (() => {
         ),
       ),
     );
-    [explore, optimize, arrayLab, memory][section]($("mlPage"));
+    [explore, optimize, arrayLab, memory, designSearch][section]($("mlPage"));
   }
   function explore(page) {
     const m = model,
@@ -278,7 +288,7 @@ const MLStudio = (() => {
         ? '<p class="mlWarn">Unspecified leading dimensions assumed to be 1. Confirm before relying on estimates.</p>'
         : "") +
       (weightsOnly
-        ? '<p class="mlWarn">Weights only. Upload ONNX to inspect topology, compute and target fit.</p>'
+        ? '<p class="mlWarn">Weights only. Upload ONNX or dense TFLite to inspect topology, compute and target fit.</p>'
         : m.unknown
           ? '<p class="mlWarn">' +
             m.unknown +
@@ -292,7 +302,9 @@ const MLStudio = (() => {
       '<div class="card pad"><div class="between"><h2>Weight precision</h2><div class="row">' +
       (M.classifier(m) ? button("Validate", "Load labeled CSV") : "") +
       (isDemo
-        ? button("Example", "Save demo CSV") + button("Onnx", "Save ONNX")
+        ? button("Example", "Save demo CSV") +
+          button("Onnx", "Save ONNX") +
+          button("Lite", "Save TFLite")
         : "") +
       "</div></div>" +
       table(
@@ -343,6 +355,12 @@ const MLStudio = (() => {
     if ($("mlValidate")) on("Validate", () => $("mlCsv").click());
     if (isDemo) {
       on("Example", () => saveLab("held-out.csv", MLDemo.rows.join("\n")));
+      on("Lite", () =>
+        saveLab(
+          "sensor.tflite",
+          Uint8Array.from(atob(MLDemo.lite), (c) => c.charCodeAt(0)),
+        ),
+      );
       on("Onnx", () => saveLab("sensor.onnx", bytes));
     }
     if (!weightsOnly) graph();
@@ -495,7 +513,7 @@ const MLStudio = (() => {
   function optimize(page) {
     if (!model.complete || !model.allFloat)
       return (page.innerHTML =
-        '<div class="card pad"><h2>Hardware comparison unavailable</h2><p>Use an ONNX graph with supported operators, resolved shapes and floating-point initializers. Load the demo to try the comparison.</p></div>');
+        '<div class="card pad"><h2>Hardware comparison unavailable</h2><p>Use an ONNX or dense FP32 TFLite graph with supported operators, resolved shapes and floating-point initializers. Load the demo to try the comparison.</p></div>');
     const inputs = ["flash", "ram", "rate", "bw"];
     page.innerHTML =
       '<form id="mlForm" class="card pad"><h2>Design constraints</h2><div class="mlFields">' +
@@ -641,6 +659,218 @@ const MLStudio = (() => {
       $("mlPanel").remove();
     });
   }
+  const limits = {
+    pe: 64,
+    buffer: 512,
+    clock: 200,
+    bw: 800,
+    deadline: 100,
+    floor: 95,
+    goal: "us",
+  };
+  let runSheet = null;
+  const verifiedLayers = new Map();
+  function layerChecks(index) {
+    if (!verifiedLayers.has(index)) verifiedLayers.set(index, {});
+    return verifiedLayers.get(index);
+  }
+  function designSearch(page) {
+    const list = eligible();
+    if (!list.length)
+      return (page.innerHTML =
+        '<div class="card pad"><h2>No eligible layer</h2><p>Use the demo or select a model with readable dense or ungrouped convolution weights.</p></div>');
+    if (!list.some(([i]) => i === selected)) selected = list[0][0];
+    page.innerHTML =
+      '<form id="mlSearch" class="card pad"><div class="between"><h2>Accelerator design space</h2><button class="dark">Run search</button></div><div class="mlFields">' +
+      select("Source", "Layer", list, selected) +
+      select(
+        "Objective",
+        "Minimize",
+        [
+          ["us", "Latency"],
+          ["buffer", "Tile memory"],
+          ["pe", "MAC units"],
+          ["bytes", "I/O traffic"],
+          ["mhz", "Clock"],
+        ],
+        limits.goal,
+      ) +
+      number("pe", "Max MAC units", limits.pe, 1, 1024) +
+      number("buffer", "Tile buffer · B", limits.buffer, 1, 1e9) +
+      number("clock", "Clock cap · MHz", limits.clock, 1, 1000) +
+      number("bw", "Bandwidth · MB/s", limits.bw, 0.001, 1e8, "any") +
+      number(
+        "deadline",
+        "Layer deadline · µs",
+        limits.deadline,
+        0.000001,
+        1e12,
+        "any",
+      ) +
+      number("floor", "Min weight top-1 · %", limits.floor, 0, 100, "any") +
+      '</div><p>Search 2×2, 4×4 and 8×8 arrays at INT4 or INT8 and 50, 100 or 200 MHz. Clock targets are hypothetical. Layer estimates assume fully overlapped transfers and compute.</p></form><div id="mlSweep"></div>';
+    const panel = $("mlSweep");
+    function run(e) {
+      e?.preventDefault();
+      const id = ++runId;
+      runSheet = null;
+      if (!$("mlSearch").checkValidity()) {
+        panel.textContent = "Correct invalid constraints to update the search.";
+        return;
+      }
+      selected = +$("mlSource").value;
+      limits.goal = $("mlObjective").value;
+      for (const k in limits) if (k !== "goal") limits[k] = +$("ml" + k).value;
+      const l = model.layers[selected],
+        mat = l.matrix;
+      let rows;
+      try {
+        rows = A.sweep(mat, results, limits);
+      } catch (e) {
+        panel.textContent = e.message;
+        return;
+      }
+      const valid = rows.filter((r) => !r.gaps.length),
+        best = valid[0],
+        checks = layerChecks(selected);
+      runSheet = { layer: selected, limits: { ...limits }, rows, checks };
+      const key = (r) => r.n + "/" + r.bits;
+      const unique = [...new Map(valid.map((r) => [key(r), r])).values()];
+      function paint(busy = false) {
+        panel.innerHTML =
+          '<div class="card pad"><div class="between"><h2>' +
+          (best
+            ? "First choice · " +
+              best.n +
+              "×" +
+              best.n +
+              " INT" +
+              best.bits +
+              " · " +
+              best.mhz +
+              " MHz"
+            : "No feasible design") +
+          "</h2>" +
+          (best && !busy
+            ? button("Batch", "Verify eligible RTL", "action")
+            : "") +
+          "</div><p>" +
+          esc(l.name) +
+          " · " +
+          mat.rows +
+          " × " +
+          mat.k +
+          " by " +
+          mat.k +
+          " × " +
+          mat.n +
+          " · " +
+          valid.length +
+          " of 18 eligible · " +
+          valid.filter((r) => r.pareto).length +
+          " Pareto</p>" +
+          (best
+            ? stats([
+                ["Projected layer", fmt(best.us) + " µs"],
+                ["Tile launches", fmt(best.tiles)],
+                ["MAC utilization", fmt(best.utilization) + "%"],
+                ["Tile buffer", size(best.buffer)],
+              ])
+            : "") +
+          '<p class="mlWarn">Top-1 measures the complete classifier with reconstructed weights only. Integer activations and end-to-end hardware accuracy remain unverified. ' +
+          (results[0].accuracy == null
+            ? "No labels loaded. A zero floor permits estimates."
+            : "") +
+          "</p>" +
+          '<p role="status">' +
+          (busy ? "Running Icarus… " : "") +
+          unique.filter((r) => checks[key(r)]?.ok).length +
+          " / " +
+          unique.length +
+          " unique eligible arrays passed. Each check covers one tile with synthetic inputs. Clock variants share RTL.</p>" +
+          table(
+            [
+              "Array",
+              "Bits",
+              "MHz",
+              "µs",
+              "Cycles",
+              "Buffer",
+              "Traffic",
+              "Top-1",
+              "Bound",
+              "Fit",
+              "RTL",
+              "Inspect",
+            ],
+            rows.map((r, i) => [
+              r.n + "×" + r.n,
+              r.bits,
+              r.mhz,
+              fmt(r.us),
+              fmt(r.cycles),
+              size(r.buffer),
+              size(r.bytes),
+              r.accuracy == null ? "—" : fmt(r.accuracy) + "%",
+              r.bound,
+              r.gaps.join(" · ") || (r.pareto ? "◆ Pareto" : "Eligible"),
+              esc(checks[key(r)]?.message || "—"),
+              button("Inspect" + i, "Open " + (i + 1)),
+            ]),
+          ) +
+          "<p>◆ No other eligible row improves latency, buffer, MAC count, traffic or clock without a trade-off. Ties use those metrics in order. Open any row to inspect its array in Array lab. The clock is a planning input only.</p><details><summary>Schedule assumptions</summary><p>Count full padded tiles, up to 16 reduction steps each, one reset per tile, no reuse. Each slice writes 32-bit partial sums. An external accumulator combines slices. Timing excludes its overhead, control, requantization and other layers. Buffer covers one input pair and one output tile.</p></details></div>";
+        rows.forEach((r, i) =>
+          on("Inspect" + i, () => {
+            n = r.n;
+            precision = r.bits;
+            cycle = 0;
+            section = 2;
+            const c = checks[key(r)];
+            if (c) check = { ...c, key: [selected, n, precision].join("/") };
+            open();
+          }),
+        );
+        if (best && !busy)
+          on("Batch", async () => {
+            let engine;
+            paint(true);
+            try {
+              const { Icarus } = await import("./icarus/dist/browser.js");
+              engine = await Icarus.load();
+              for (const r of unique) {
+                if (id !== runId) return;
+                const t = A.tile(model, selected, r.n, r.bits);
+                const out = RTL.analyze(
+                  await engine.run(RTL.options(A.rtl(t), "tb", false)),
+                );
+                if (id !== runId) return;
+                const ok =
+                  t.match &&
+                  out.status === "Passed" &&
+                  out.checks.length === r.pe;
+                checks[key(r)] = {
+                  ok,
+                  message: ok
+                    ? "Passed · " + r.pe + " outputs"
+                    : "Incomplete · " + out.status,
+                };
+                paint(true);
+              }
+            } catch (e) {
+              if (id === runId) notice(e.message);
+            } finally {
+              engine?.terminate();
+              if (id === runId) paint();
+            }
+          });
+      }
+      paint();
+    }
+    $("mlSearch").onchange = run;
+    $("mlSearch").onsubmit = run;
+    run();
+  }
+
   function arrayLab(page) {
     const list = eligible();
     if (!list.length)
@@ -651,9 +881,10 @@ const MLStudio = (() => {
     cycle = Math.min(cycle, t.cycles - 1);
     const key = [selected, n, precision].join("/");
     const status = () =>
-      check?.key === key
+      layerChecks(selected)[n + "/" + precision]?.message ||
+      (check?.key === key
         ? check.message
-        : "RTL has not run for this configuration.";
+        : "RTL has not run for this configuration.");
     page.innerHTML =
       '<div class="card pad"><div class="mlFields">' +
       select("Matrix", "Weight source", list, selected) +
@@ -776,6 +1007,7 @@ const MLStudio = (() => {
             ? "Passed · " + out.checks.length + " outputs matched"
             : "Verification incomplete · " + out.status,
         };
+        layerChecks(selected)[n + "/" + precision] = check;
         $("mlStatus").textContent = status();
       } catch (e) {
         if (id === runId) $("mlStatus").textContent = e.message;

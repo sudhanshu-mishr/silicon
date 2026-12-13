@@ -130,3 +130,65 @@ test("generated RTL matches reference across sizes and precisions", async (t) =>
       assert.equal(out.checks.length, n * n);
     }
 });
+test("TFLite v3 dense import reproduces ONNX with fused ReLU", () => {
+  const file = Buffer.from(D.lite, "base64");
+  const lite = M.analyze(R.parse("demo.tflite", file));
+  assert.equal(lite.macs, 176);
+  assert.deepEqual(
+    lite.layers.map((l) => l.op),
+    ["Gemm", "Relu", "Gemm"],
+  );
+  for (const r of results) {
+    const a = M.evaluate(lite, r.bits, samples);
+    assert.equal(a.correct, r.correct);
+    assert.equal(a.bytes, r.bytes);
+  }
+  assert.ok(A.tile(lite, 0, 4, 8).match);
+  assert.throws(() => R.parse("broken.tflite", file.subarray(0, 30)));
+  file[4] = 0;
+  assert.throws(() => R.parse("broken.tflite", file));
+});
+const bounds = {
+  pe: 64,
+  buffer: 512,
+  clock: 200,
+  bw: 800,
+  deadline: 100,
+  floor: 95,
+  goal: "us",
+};
+test("sweep filters before ranking, identifies unattainable targets and unknown accuracy", () => {
+  const matrix = model.layers[0].matrix;
+  const options = A.sweep(matrix, results, bounds);
+  assert.equal(options.length, 18);
+  assert.equal(options.filter((x) => !x.gaps.length).length, 9);
+  assert.equal(options[0].bits, 8);
+  assert.ok(options[0].pareto);
+  assert.ok(
+    A.sweep(matrix, results, { ...bounds, deadline: 0.001 }).every((r) =>
+      r.gaps.includes("Deadline"),
+    ),
+  );
+  assert.ok(
+    A.sweep(matrix, [], bounds).every((r) =>
+      r.gaps.includes("Weight accuracy"),
+    ),
+  );
+  const small = A.sweep(matrix, results, {
+    ...bounds,
+    goal: "buffer",
+    floor: 90,
+  })[0];
+  assert.deepEqual([small.bits, small.n], [4, 2]);
+});
+test("odd matrix dimensions include padded lanes, reset and K slice overhead", () => {
+  const r = A.sweep({ rows: 5, n: 3, k: 17 }, results, bounds).find(
+    (r) => r.n === 4 && r.bits === 8 && r.mhz === 100,
+  );
+  assert.equal(r.tiles, 4);
+  assert.equal(r.cycles, 62);
+  assert.equal(r.bytes, 528);
+  assert.equal(r.buffer, 192);
+  assert.equal(r.us, 0.66);
+  assert.equal(r.bound, "I/O");
+});

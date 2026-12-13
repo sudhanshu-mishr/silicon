@@ -1,5 +1,6 @@
 """Recreate the seeded synthetic sensor classifier used by ML Studio."""
 from pathlib import Path
+from build_lite import build
 import base64
 import json
 import numpy as np
@@ -27,7 +28,7 @@ graph = h.make_graph([
    [nh.from_array(w.astype("float32"),"W1"),nh.from_array(v.astype("float32"),"W2")])
 model=h.make_model(graph,opset_imports=[h.make_opsetid("",17)])
 onnx.checker.check_model(model)
-data={"onnx":base64.b64encode(model.SerializeToString()).decode(),
+data={"lite":base64.b64encode(build(w,v)).decode(),"onnx":base64.b64encode(model.SerializeToString()).decode(),
       "rows":[[int(label),*row.tolist()] for label,row in zip(y[1000:], x[1000:])]}
 out=Path(__file__).resolve().parents[2]/"web/ml-demo.js"
 out.write_text("const MLDemo="+json.dumps(data,separators=(",",":"))+";\nif(typeof module!=='undefined')module.exports=MLDemo;\n")

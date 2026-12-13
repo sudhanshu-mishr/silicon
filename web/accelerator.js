@@ -259,6 +259,66 @@ const Accelerator = (() => {
     );
     return code.concat(body).join("\n");
   }
-  return { tile, rtl, header };
+  // Serialized tile schedule with no reuse between tiles. Each K slice writes
+  // a full result tile to a separate accumulator outside the generated array.
+  function sweep(matrix, results, limits) {
+    const { rows: m, k, n: cols } = matrix;
+    const rows = [];
+    for (const n of [2, 4, 8])
+      for (const bits of [4, 8])
+        for (const mhz of [50, 100, 200]) {
+          const groups = Math.ceil(m / n) * Math.ceil(cols / n),
+            slices = Math.ceil(k / 16);
+          const tiles = groups * slices,
+            pe = n * n;
+          const cycles = groups * (k + slices * (2 * n - 2 + 1)); // 1 reset clock per slice
+          const bytes = (groups * 2 * n * k * bits) / 8 + tiles * pe * 4;
+          if (![cycles, bytes, cycles * pe].every(Number.isSafeInteger))
+            throw Error("Layer exceeds scheduling range.");
+          const buffer = (2 * n * Math.min(16, k) * bits) / 8 + pe * 4;
+          const compute = cycles / mhz,
+            transfer = bytes / limits.bw;
+          const us = Math.max(compute, transfer);
+          const accuracy =
+            results.find((r) => r.bits === bits)?.accuracy ?? null;
+          const gaps = [];
+          if (pe > limits.pe) gaps.push("PEs");
+          if (buffer > limits.buffer) gaps.push("Buffer");
+          if (mhz > limits.clock) gaps.push("Clock");
+          if (us > limits.deadline) gaps.push("Deadline");
+          if (limits.floor > 0 && (accuracy == null || accuracy < limits.floor))
+            gaps.push("Weight accuracy");
+          rows.push({
+            n,
+            bits,
+            mhz,
+            pe,
+            buffer,
+            bytes,
+            tiles,
+            cycles,
+            us,
+            accuracy,
+            gaps,
+            utilization: (100 * m * k * cols) / (cycles * pe),
+            bound: compute > transfer ? "Compute" : "I/O",
+          });
+        }
+    const valid = rows.filter((r) => !r.gaps.length);
+    const keys = ["us", "buffer", "pe", "bytes", "mhz"];
+    for (const r of valid)
+      r.pareto = !valid.some(
+        (o) => keys.every((k) => o[k] <= r[k]) && keys.some((k) => o[k] < r[k]),
+      );
+    const order = [limits.goal, ...keys.filter((k) => k !== limits.goal)];
+    return rows.sort((a, b) => {
+      const diff = Number(!!a.gaps.length) - Number(!!b.gaps.length);
+      if (diff) return diff;
+      for (const k of order) if (a[k] !== b[k]) return a[k] - b[k];
+      return b.bits - a.bits;
+    });
+  }
+
+  return { tile, rtl, header, sweep };
 })();
 if (typeof module !== "undefined") module.exports = Accelerator;

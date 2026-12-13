@@ -203,3 +203,21 @@
     padding: 8px;
   }
 }
+#mlSweep {
+  min-width: 0;
+}
+#mlSweep .mlScroll {
+  max-height: 510px;
+}
+#mlSweep th {
+  z-index: 1;
+}
+#mlSweep td button {
+  padding: 5px 10px;
+}
+#mlSweep tbody tr:first-child {
+  background: #efebff;
+}
+#mlSweep tbody tr:hover {
+  background: #f5f7fa;
+}

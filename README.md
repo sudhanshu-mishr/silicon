@@ -1,6 +1,8 @@
 # Silicon AI · ML, PCB and RTL Studio
 
-## ML Studio · v1.0 preview
+## ML Studio · v1.1 preview
+
+Choose **Design search** for an 18-point layer sweep. Set resource, accuracy and timing constraints, inspect the Pareto set, verify eligible RTL in a batch and open a result in Array lab. Export report captures constraints, rankings and simulation checks. The TFLite importer reads single-subgraph batch-one FP32 dense chains. Download the demo in either graph format to try the same validation CSV.
 
 Open **ML Studio** or use `/#ml`. Explore the included classifier or open a local ONNX graph or SafeTensors weight file. Inspect the graph, MACs, FLOPs and live memory. Validate dense models against labeled CSV, compare weight precisions and rank board configurations under explicit constraints. Send a choice to PCB Studio, save a C classifier or generate a systolic tile and testbench for My RTL. The LLM calculator estimates weights and KV cache across context lengths.
 
