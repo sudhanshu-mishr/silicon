@@ -598,6 +598,16 @@ const PCB = (() => {
       };
     }
     inspect(selected);
+    MLStudio.pcbPanel();
   }
-  return { open, pause };
+  return {
+    open,
+    pause,
+    design: () => structuredClone(c),
+    setTarget(name) {
+      c.chip = name;
+      mode = "Wire";
+      rows = [];
+    },
+  };
 })();

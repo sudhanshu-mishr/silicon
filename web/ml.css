@@ -1,0 +1,205 @@
+#mlApp,
+#mlPage,
+#mlRank {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+#mlApp .row,
+#mlPanel .row {
+  flex-wrap: wrap;
+}
+.mlNav {
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 12px;
+}
+.mlNav button {
+  background: transparent;
+  border: 1px solid transparent;
+}
+.mlNav button.selected,
+.mlNav button:hover {
+  background: #eae5ff;
+  color: #5531c6;
+}
+#mlApp p,
+#mlPanel p {
+  color: var(--gray);
+  font-size: 13px;
+  line-height: 1.6;
+}
+#mlNote:empty {
+  display: none;
+}
+#mlApp .mlWarn,
+#mlNote:not(:empty) {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #fff3db;
+  color: #864611;
+}
+.metrics10,
+.mlFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 10px;
+}
+.metrics10 > div {
+  border: 1px solid var(--line);
+  background: white;
+  padding: 15px 18px;
+  border-radius: 13px;
+}
+.metrics10 strong {
+  font: 600 19px/1.6 var(--mono);
+  letter-spacing: -0.6px;
+}
+.mlSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(310px, 1fr);
+  gap: 16px;
+}
+#mlApp label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--gray);
+  min-width: 0;
+}
+#mlApp :is(select, input:not([type="range"])) {
+  border: 1px solid #d8dce7;
+  background: white;
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 9px;
+  width: 100%;
+  font: 14px var(--mono);
+  min-width: 0;
+}
+#mlApp td input {
+  min-width: 104px;
+}
+.mlScroll,
+#mlGraph,
+#mlGrid {
+  overflow: auto;
+}
+#mlApp summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+#mlApp .mlGraph,
+#mlApp .mlDark {
+  background: radial-gradient(ellipse at top left, #363256, #171926);
+  color: #fff;
+}
+.mlGraph {
+  display: flex;
+  flex-direction: column;
+}
+.mlGraph .between {
+  padding: 20px;
+}
+.mlGraph span,
+.mlDark span {
+  font: 12px var(--mono);
+  color: #ced0e4;
+}
+#mlGraph {
+  display: grid;
+  align-items: center;
+  flex: 1;
+  background: radial-gradient(#ffffff20 1px, transparent 1px) 0 0 / 18px 18px;
+  padding: 26px 0;
+  scrollbar-color: #8275cc #191a2b;
+}
+.mlFlow {
+  height: 115px;
+  position: relative;
+}
+#mlGraph button {
+  position: absolute;
+  top: 4px;
+  width: 214px;
+  display: grid;
+  gap: 5px;
+  background: #30344d;
+  border: 1px solid #767a95;
+  text-align: left;
+  color: white;
+  padding: 13px 16px;
+  height: 96px;
+}
+#mlGraph button.focus,
+#mlGraph button:hover {
+  border-color: var(--mint);
+  box-shadow: 0 0 0 4px #bbf9801c;
+  background: #343d44;
+}
+#mlGraph small {
+  color: var(--mint);
+  font: 12px var(--mono);
+}
+#mlGraph button > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#mlDetail .metrics10 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#mlDetail .metrics10 > div {
+  padding: 8px;
+  background: var(--paper);
+  border: 0;
+}
+#mlDetail strong {
+  font-size: 14px;
+}
+#mlGrid {
+  display: grid;
+  gap: 4px;
+  padding: 16px 0;
+}
+#mlGrid span {
+  display: grid;
+  place-items: center;
+  height: clamp(38px, 5vw, 68px);
+  border-radius: 6px;
+  min-width: 52px;
+  background: #40415c;
+  transition: background 0.18s;
+}
+#mlGrid .hot {
+  background: var(--mint);
+  color: var(--ink);
+}
+#mlSlider {
+  width: 100%;
+  accent-color: var(--mint);
+}
+#mlPanel {
+  margin-bottom: 15px;
+  border-left: 4px solid var(--purple);
+}
+@media (max-width: 990px) {
+  .mlSplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .metrics10,
+  .mlFields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .metrics10 > div {
+    padding: 10px;
+  }
+  .metrics10 strong {
+    font-size: 15px;
+  }
+  #mlApp button {
+    padding: 8px;
+  }
+}

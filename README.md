@@ -1,4 +1,10 @@
-# Silicon AI · RTL workbench
+# Silicon AI · ML, PCB and RTL Studio
+
+## ML Studio · v1.0 preview
+
+Open **ML Studio** or use `/#ml`. Explore the included classifier or open a local ONNX graph or SafeTensors weight file. Inspect the graph, MACs, FLOPs and live memory. Validate dense models against labeled CSV, compare weight precisions and rank board configurations under explicit constraints. Send a choice to PCB Studio, save a C classifier or generate a systolic tile and testbench for My RTL. The LLM calculator estimates weights and KV cache across context lengths.
+
+The browser preview uses local deterministic calculations and Icarus WASM with no external AI service. Hardware performance is projected. [Read the evaluation guide](examples/ml/README.md) for reproducible checks, format limits, scoring and references.
 
 ## PCB Studio · v0.9
 

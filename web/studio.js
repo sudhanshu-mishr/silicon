@@ -5,6 +5,7 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 const icons = {
+  ml: "M4 5h4v4H4zM16 5h4v4h-4zM10 15h4v4h-4zM6 9l6 6 6-6M8 7h8",
   pcb: "M3 3h18v18H3zM3 9h6v6h6V9h6M9 3v6m6 6v6",
   rtl: "M4 5h16v14H4zM8 10l3 2-3 2m5 0h3",
   lab: "M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M7 15h10",
@@ -32,6 +33,7 @@ const icon = (k) =>
 const pages = {
   rtl: "My RTL",
   pcb: "PCB Studio",
+  ml: "ML Studio",
   wave: "RTL debugger",
   lab: "ALU lab",
   shield: "Formal checks",
@@ -108,6 +110,7 @@ function stop() {
   if ($("play")) $("play").innerHTML = icon("play");
 }
 async function load(k, page = "wave") {
+  MLStudio.stop();
   PCB.pause();
   stop();
   releaseLab();
@@ -131,18 +134,19 @@ async function load(k, page = "wave") {
   }
 }
 function draw() {
+  MLStudio.stop();
   PCB.pause();
   releaseLab();
-  $("export").hidden = ["lab", "rtl", "pcb"].includes(view);
+  $("export").hidden = ["lab", "rtl", "pcb", "ml"].includes(view);
   if (!live)
-    $("info").textContent = ["rtl", "pcb"].includes(view)
+    $("info").textContent = ["rtl", "pcb", "ml"].includes(view)
       ? "In browser"
       : view === "lab"
         ? "Live model"
         : "Recorded runs";
   stop();
   linkList("nav", pages, view, (k) => {
-    if (k === "pcb" || k === "rtl") {
+    if (k === "ml" || k === "pcb" || k === "rtl") {
       view = k;
       return draw();
     }
@@ -156,11 +160,12 @@ function draw() {
   linkList(
     "designs",
     designs,
-    ["rtl", "pcb"].includes(view) ? null : key,
+    ["rtl", "pcb", "ml"].includes(view) ? null : key,
     (k) => load(k),
   );
   $("breadcrumb").textContent = pages[view];
   if (view === "rtl") return openRTL();
+  if (view === "ml") return MLStudio.open();
   if (view === "pcb") return PCB.open();
   if (view === "lab") return openLab();
   const ok = fixed[key];
@@ -847,5 +852,6 @@ if (live) {
   $("info").textContent = "Open editor";
   $("info").onclick = () => location.assign("/");
 }
-view = location.hash === "#pcb" ? "pcb" : "rtl";
+view =
+  location.hash === "#ml" ? "ml" : location.hash === "#pcb" ? "pcb" : "rtl";
 draw();

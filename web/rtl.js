@@ -565,7 +565,26 @@ const openRTL = (() => {
     $("rtlFilter").oninput = slider.oninput = paint;
     paint();
   }
-  return function () {
+  let backup;
+  return function show(incoming) {
+    if (incoming) {
+      if (busy) return alert("Stop the running simulation before importing.");
+      if (
+        backup &&
+        !confirm(
+          "Replace the current generated workspace? Save any edits first.",
+        )
+      )
+        return;
+      if (!backup) backup = { files, active, sample, top, trace };
+      files = incoming;
+      active = "silicon_tile.sv";
+      sample = false;
+      top = "tb";
+      trace = true;
+      result = undo = null;
+      notice = message = tool = "";
+    }
     $("workspace").innerHTML = `<div id="rtlApp">
  <div class="between title"><div><h1>RTL workspace</h1><p>Run Verilog and SystemVerilog in your browser. Files stay on this device.</p></div>
  <button id="rtlUpload" class="dark">↑ &nbsp; Upload files</button><input hidden type="file" multiple id="rtlPick" accept=".v,.sv,.vh,.svh,.hex,.mem,.dat"></div>
@@ -581,6 +600,24 @@ const openRTL = (() => {
  <p>Choose the testbench module as top. Use $finish within 8 seconds of real time. Auto VCD inserts a dump block into a temporary copy of the selected module when no dump commands are detected. The viewer shows up to 32 of the first 256 unique signals. VCD ticks may differ from $time units.</p>
  <p>For a self-checking bench, use $fatal on a mismatch and print PASS alone after all assertions pass. For individual comparisons, print decimal values like this.</p><code>$display("CHECK %0d %0d sum %0d %0d", i, $time, expected, sum);</code><p>Passing covers only the checks executed. Icarus supports a subset of SystemVerilog. UVM and full SVA are outside this preview. Other studio pages use separate examples.</p>
  <p>Icarus Verilog 12 · <a href="icarus/COPYING">GPL</a> · <a href="icarus/NOTICE">Notices</a> · <a href="https://github.com/aimarket/iverilog-wasm">WASM build</a> · <a href="https://github.com/steveicarus/iverilog/tree/v12_0">Source</a></p></details></div>`;
+    if (backup) {
+      const restore = document.createElement("button");
+      restore.textContent = "Restore previous workspace";
+      restore.onclick = () => {
+        if (
+          busy ||
+          !confirm(
+            "Discard generated edits and restore the previous workspace?",
+          )
+        )
+          return;
+        ({ files, active, sample, top, trace } = backup);
+        backup = result = undo = null;
+        notice = message = tool = "";
+        show();
+      };
+      $("rtlActions").prepend(restore);
+    }
     suggest(false);
     $("rtlFile").replaceChildren(...names().map((n) => new Option(n, n)));
     $("rtlKind").textContent = sample ? "Example" : "My files";

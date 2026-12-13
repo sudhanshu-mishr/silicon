@@ -1,0 +1,34 @@
+# ML Studio v1.0 · Evaluation guide
+
+Open the studio at `/#ml`. All processing happens in the current browser. The site serves static assets, including the simulator. Refreshing discards session state. Save your report and source files first. The JSON export contains graph metadata, names, metrics, board settings and the last tile check. Review it before sharing.
+
+## Reproduce the example
+
+1. Choose Load demo. The [training script](build_demo.py) generates 1,100 synthetic rows from a seeded random generator. It trains an 8 → 16 → 3 classifier on the first 1,000 with NumPy. Only the held-out 100 are used for scoring. Python, NumPy and ONNX are needed only to regenerate the demo.
+2. Select a graph node to inspect its dimensions, MACs, live memory and dependencies. Save ONNX and Save demo CSV let you reproduce the upload workflow. Opening a model clears previous labels. Use Load labeled CSV to provide an independent dataset, one zero-based class followed by input features per row, without headers. Use the training preprocessing.
+3. Inspect 176 MACs and 352 arithmetic FLOPs per sample. FP32 and INT8 get 97 of 100 right with 704 and 184 bytes of weights respectively. INT4 gets 94 with 96 bytes. At 95% minimum accuracy INT4 is excluded. These results describe a small synthetic example. They do not establish accuracy on sensor data.
+4. In Optimize, switch between Balanced and Energy per inference. Change the deadline or target rates. Look at the reasons for rejection. Select Use in PCB to change the active controller and attach a session-only model budget. The board panel rechecks the current controller and can download model.h for supported classifiers. Integrate silicon_predict with your feature extraction code and test on your target. The PCB simulator continues to run its alarm logic independently.
+5. Open Array lab, select a layer and step through partial sums. Verify RTL compiles the generated tile and bench with Icarus WASM. Open in My RTL to edit, run, inspect waveforms and save each file. Restore previous workspace brings back the pre-import sources.
+6. LLM memory is an independent calculator. For full attention each cached token stores one key and one value for every layer, KV head and head element per sequence. At 32 layers, 8 KV heads, head width 128, 4096 tokens, batch 1 and 16-bit cache this is 512 MiB. Extra memory is a percentage of both weights and cache. Sliding windows, offloading and runtime-specific allocations need separate accounting.
+
+## Evidence and limitations
+
+- Import accepts a single embedded ONNX model or SafeTensors file up to 64 MiB. SafeTensors gives a weight inventory without topology. Use an ONNX export for graph analysis. External data, sparse initializers and executable checkpoints are excluded. Up to 3,000 nodes and 5,000 initializers. A symbolic leading dimension is provisionally one. This partial reader assumes valid source graphs. Use a framework checker before export.
+- Matrix products count output elements times reduction length. NCHW Conv uses channels per group times kernel area as the reduction length. Other recognized operations contribute activation memory only. FLOPs count a multiply and add separately. Unsupported nodes disable ranking. Live memory retains graph outputs and frees intermediate tensors after their last use. Estimates assume FP32 activations with no in-place reuse.
+- Matrix and higher rank tensors use symmetric per-tensor scales, rounded signed codes and one 4-byte scale per tensor. Vectors and scalars stay FP32. Weight RMSE is calculated on readable embedded FP32 tensors up to two million elements each. There is no inferred accuracy from RMSE. Top-1 validation supports a single batch-one dense path using MatMul or standard Gemm, optional ReLU, Identity and final Softmax. The argmax can omit final Softmax. Up to 2 MiB, 2,000 rows and ten million MACs per precision. JS uses reconstructed weights with floating-point arithmetic. The C header uses packed weights and float accumulation, with a 50k parameter limit. Device rounding may change close decisions.
+- Compare nine candidates from three boards and three storage formats. Reject wiring errors, insufficient weight storage or activation RAM, missed deadlines and unmet positive accuracy floors. A zero floor permits unverified estimates. RAM includes extra reserve and takes the larger of graph peak and the dense C input plus two scratch buffers. Include code, stack, allocator and runtime needs when setting budgets. AVR may also copy constants to RAM.
+- Latency in seconds is the maximum of MACs divided by effective MAC/s and bytes divided by sustained bytes/s. Traffic counts stored weights once plus FP32 activation reads and writes. This optimistic lower-bound model omits scheduling, unpacking and other operator time. Replace illustrative rates with measurements. Active board mW times seconds gives estimated mJ per inference. PCB Studio supplies controller, loads, indicative INR and part areas. Area refers to components, not die area. No chip PPA sign-off is performed.
+- Among eligible candidates a Pareto point cannot improve any of the five metrics without sacrificing another. Normalize each metric from best (1) to worst (0), scoring ties across the whole set as 1. Balanced uses latency 30%, energy 25%, storage 20%, cost 15%, footprint 10%. A single goal assigns it 100%. Scores depend on the current candidates. Accuracy is a constraint. Compare raw values across different runs.
+- The signed output-stationary RTL uses N = 2, 4 or 8. One tile with K up to 16 runs for K + 2N − 2 cycles after reset. The testbench streams deterministic activations and selected quantized weights and checks all N² integer results against a direct dot-product reference. Padding contributes no useful work. This tests a datapath sample. Full-layer scheduling, requantization, DMA, synthesis and physical measurements are future work.
+
+## Recheck and extend
+
+Run `node --test tests/ml.cjs` with repository dependencies and a host C compiler. The suite compares all 300 demo predictions against compiled C and checks six RTL configurations. Before relying on the rankings collect target-specific latency percentiles, peak RAM, model size and energy per inference under the same preprocessing and duty cycle. Keep a separate final test set after selecting a candidate.
+
+## Technical references
+
+- [ONNX schema](https://github.com/onnx/onnx/blob/main/onnx/onnx.proto) and [Conv semantics](https://onnx.ai/onnx/operators/onnx__Conv.html)
+- [SafeTensors layout](https://github.com/huggingface/safetensors)
+- [ONNX Runtime quantization](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html)
+- [NVIDIA roofline analysis](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html)
+- [Transformers KV cache strategies](https://huggingface.co/docs/transformers/en/kv_cache)
