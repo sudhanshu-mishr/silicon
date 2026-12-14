@@ -148,6 +148,8 @@ class Handler(BaseHTTPRequestHandler):
             "/inspect.js": "text/javascript",
             "/rtl.js": "text/javascript",
             "/rtl-core.js": "text/javascript",
+            "/architect.js": "text/javascript",
+            "/architect-ui.js": "text/javascript",
             "/repair.js": "text/javascript",
             "/repair-ui.js": "text/javascript",
             "/advisor.js": "text/javascript",

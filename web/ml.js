@@ -14,6 +14,7 @@ const MLStudio = (() => {
     "Design advisor",
     "Repair lab",
     "Board twin",
+    "Chip architect",
   ];
   const settings = { limit: 100, reserve: 8, accuracy: 95, goal: "Balanced" };
   const llm = {
@@ -37,17 +38,19 @@ const MLStudio = (() => {
     M.evaluate(model, b, M.csv(model, MLDemo.rows.join("\n"))),
   );
   let section =
-      location.hash === "#repair"
-        ? 8
-        : location.hash === "#twin"
-          ? 9
-          : location.hash === "#advisor"
-            ? 7
-            : location.hash === "#fpga"
-              ? 6
-              : location.hash === "#accelerator"
-                ? 5
-                : 0,
+      location.hash === "#architect"
+        ? 10
+        : location.hash === "#repair"
+          ? 8
+          : location.hash === "#twin"
+            ? 9
+            : location.hash === "#advisor"
+              ? 7
+              : location.hash === "#fpga"
+                ? 6
+                : location.hash === "#accelerator"
+                  ? 5
+                  : 0,
     selected = 0,
     precision = 8,
     n = 4,
@@ -132,6 +135,7 @@ const MLStudio = (() => {
     if ($("mlNote")) $("mlNote").textContent = s;
   };
   function stop() {
+    ArchitectUI.stop();
     RepairUI.stop();
     AdvisorUI.stop();
     FPGALab.stop();
@@ -294,6 +298,7 @@ const MLStudio = (() => {
       advisorPage,
       advisorPage,
       advisorPage,
+      architectPage,
     ][section]($("mlPage"));
   }
   let denseSamples = M.csv(model, MLDemo.rows.join("\n")),
@@ -307,6 +312,51 @@ const MLStudio = (() => {
     goal: "fast",
     pipe: false,
   };
+  function architectPage(page) {
+    ArchitectUI.open(page, {
+      model,
+      samples: includeRows ? denseSamples : [],
+      hasRows: denseSamples.length > 0,
+      enable: () => {
+        includeRows = !includeRows;
+        open();
+      },
+      csv: () => $("mlCsv").click(),
+      select,
+      number,
+      stats,
+      fmt,
+      table,
+      launch: ({ layers, rows, description, spec, p }) => {
+        FPGALab.configure({
+          target: spec.target,
+          mhz: 12,
+          baud: 115200,
+          goal: "cycles",
+        });
+        FPGALab.open(page, {
+          model: { name: description },
+          custom: layers,
+          samples: rows,
+          design: {
+            bits: spec.bits,
+            frac: spec.frac,
+            budget: p.lanes,
+            deadline: p.cycles,
+            pipe: p.pipe,
+            sync: spec.sync,
+            goal: "fast",
+          },
+          back: open,
+          select,
+          number,
+          stats,
+          table,
+          fmt,
+        });
+      },
+    });
+  }
   function advisorPage(page) {
     (section === 7
       ? AdvisorUI.open

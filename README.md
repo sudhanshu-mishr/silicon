@@ -1,5 +1,22 @@
 # Silicon AI · ML, PCB and RTL Studio
 
+## Chip architect · v1.7 preview
+
+Open `/#architect` and choose **Generate & verify**. This local, rule-based compiler accepts four prompt families. Edit an example to change the data width, core deadline, target, lane count or pipeline. Unsupported requirements and impossible deadlines produce an error.
+
+| Example brief | Host contract |
+| --- | --- |
+| Build a water filter alarm at 500 L, 12-bit on UP5K, within 10 cycles | Write cumulative litres. Read the inclusive threshold result from class register 0x04. |
+| Build an 8-sample moving average, 12-bit, 2 lanes on HX8K | Write the entire window each time. Read the signed mean rounded down from 0x400. |
+| Dot product with weights [1, -2, 3, 1], 16-bit, minimize area | Write a vector of four signed values. Read the saturated signed result from 0x400. |
+| Accelerate my classifier on UP5K, 12-bit F6, within 100 cycles | Uses the current supported dense model. Read class and fixed-point logits. |
+
+Both boards assume 12 MHz and 115200 baud. The host supplies data over UART. There is no direct sensor acquisition or actuator driver. Arithmetic uses 8, 12 or 16 signed bits. Window lengths are powers of two from 2 to 64. Up to 64 fixed dot-product coefficients must be exactly representable. F specifies fractional bits.
+
+The compiler ranks up to eight schedules by cycles, logical ROM or multiplier lane count (area proxy). It simulates up to three eligible cores and verifies the selected board interface on one probe. Core latency excludes communication. Simulation checks the generated test vectors. Use FPGA lab to measure mapped resources and check routing and timing.
+
+The ZIP includes the board build, a standalone core test suite under `core/`, constraints, model parameters, input examples, original brief, register map and JSON results. Keep private examples and weights confidential. Optional INR batch estimates use entered kit, assembly and setup prices. They exclude unentered costs and ASIC fabrication.
+
 ## Repair lab and Board twin · v1.6 preview
 
 **Try the demo** at `/#repair`. Run optimization with the default score protection, then choose RTL + board synthesis to include real iCE40 resource counts. All analysis runs on the client. The search uses local deterministic rules and simulation. It needs no external AI service.

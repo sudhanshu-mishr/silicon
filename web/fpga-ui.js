@@ -51,11 +51,11 @@ const FPGALab = (() => {
   }
   function open(
     page,
-    { model, design, samples, back, select, number, stats, table, fmt },
+    { model, custom, design, samples, back, select, number, stats, table, fmt },
   ) {
     let layers;
     try {
-      layers = Dense.network(model);
+      layers = custom ?? Dense.network(model);
     } catch (e) {
       page.innerHTML =
         '<div class="card pad"><h2>FPGA deployment</h2><p>' +
@@ -105,6 +105,7 @@ const FPGALab = (() => {
       ) +
       "</div><p>Both profiles assume a 12 MHz oscillator. Match the physical clock. This constraint also sets the UART divider. Changing it does not generate a new clock.</p></form>" +
       '<div id="fpView"></div>';
+    if (custom) $("fpBack").textContent = "Back to architect";
     $("fpBack").onclick = back;
     const form = $("fpForm"),
       box = $("fpView");

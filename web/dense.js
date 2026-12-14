@@ -85,6 +85,10 @@ const Dense = (() => {
     )
       throw Error("Invalid fixed-point configuration.");
     const { lanes, pipe, cycles } = plan;
+    // Single-stage window reductions can divide by a power of two before saturation.
+    const shift = layers.length === 1 ? (layers[0].outputShift ?? 0) : 0;
+    if (!Number.isInteger(shift) || shift < 0 || shift > 6)
+      throw Error("Invalid output shift.");
     const scale = 2 ** frac,
       hi = 2 ** (bits - 1) - 1,
       lo = -hi - 1;
@@ -155,10 +159,11 @@ const Dense = (() => {
             real += f[k] * l.weights[index];
           }
           if (!Number.isFinite(real)) throw Error("Floating output overflow.");
-          const raw = Math.floor(sum / scale),
+          const raw = Math.floor(sum / (scale * 2 ** shift)),
             z = l.relu ? Math.max(0, raw) : raw;
           if (z > hi || z < lo) saturations++;
           q.push(Math.min(hi, Math.max(lo, z)));
+          real /= 2 ** shift;
           ref.push(l.relu ? Math.max(0, real) : real);
         }
         a = q;
@@ -174,10 +179,12 @@ const Dense = (() => {
       return { features, scores: a, prediction };
     });
     const count = rows.length;
+    const scalar = layers.length === 1 && layers[0].scalar === true;
     const report = {
       bits,
       frac,
       scale,
+      outputShift: shift,
       input,
       output,
       width,
@@ -191,9 +198,10 @@ const Dense = (() => {
       parameterClips,
       inputClips: clipped - parameterClips,
       saturations,
-      agreement: (agree / count) * 100,
-      accuracy: samples.length ? (correct / count) * 100 : null,
-      floatAccuracy: samples.length ? (floatCorrect / count) * 100 : null,
+      agreement: scalar ? null : (agree / count) * 100,
+      accuracy: !scalar && samples.length ? (correct / count) * 100 : null,
+      floatAccuracy:
+        !scalar && samples.length ? (floatCorrect / count) * 100 : null,
       rmse: Math.sqrt(sq / (count * output)),
       layers: layers.map(({ k, n, relu }) => ({ k, n, relu })),
     };
@@ -268,7 +276,7 @@ ${Array.from(
 ${pipe ? ` reg signed [2*B-1:0] stage${i};` : ""}`,
 ).join("\n")}
  wire signed [47:0] partial=48'sd0 + ${Array.from({ length: L }, (_, i) => (pipe ? "stage" : "product") + i).join(" + ")};
- wire signed [47:0] raw=(acc+bias[bias_addr]) >>> ${frac};
+ wire signed [47:0] raw=(acc+bias[bias_addr]) >>> ${frac + c.outputShift};
  wire signed [B-1:0] value=(relu && raw<0)?0:
    raw>48'sd${2 ** (b - 1) - 1} ? ${b}'h${(2 ** (b - 1) - 1).toString(16)} :
    raw< -48'sd${2 ** (b - 1)} ? ${b}'h${(2 ** (b - 1)).toString(16)} : raw[B-1:0];
