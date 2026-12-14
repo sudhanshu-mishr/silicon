@@ -400,3 +400,159 @@
   padding: 12px 0;
   overflow-wrap: anywhere;
 }
+[hidden] {
+  display: none !important;
+}
+#examples {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 12px;
+}
+#examples summary,
+.modelMenu summary,
+#inspector summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #555d70;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+#inspector summary {
+  padding: 0;
+}
+#inspector[open] summary {
+  margin-bottom: 14px;
+}
+.modelMenu {
+  position: relative;
+}
+.modelMenu > div {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  width: min(280px, 80vw);
+  box-shadow: 0 14px 35px #19235318;
+}
+.mlNav {
+  flex-wrap: wrap;
+}
+#mlApp .modelMenu button {
+  background: var(--paper);
+}
+#mlApp .modelMenu button.dark {
+  background: var(--ink);
+  color: white;
+}
+#mlApp .mlNav .row {
+  gap: 4px;
+}
+#mlApp .mlNav button {
+  padding: 9px 11px;
+}
+#mlApp .mlNav select {
+  margin-right: 8px;
+}
+@media (max-width: 690px) {
+  #examples {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  #recordedNav {
+    display: flex;
+    overflow: auto;
+  }
+  .modelMenu > div {
+    right: auto;
+    left: 0;
+  }
+  #mlApp .mlNav button {
+    font-size: 12px;
+    padding: 8px;
+  }
+}
+#xp textarea {
+  width: 100%;
+  font: inherit;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  padding: 14px;
+}
+#xp label {
+  font-size: 13px;
+  font-weight: 600;
+}
+#xp input[type="number"] {
+  width: 118px;
+}
+#xp details > div {
+  margin-top: 14px;
+}
+#xpHint,
+#xpStatus {
+  font-size: 13px;
+  color: var(--gray);
+}
+#xpStatus:empty,
+#xpOut:empty {
+  display: none;
+}
+#xpOut .card {
+  min-width: 0;
+}
+#mlApp #xpExample,
+#mlApp #mlGroup {
+  width: auto;
+  max-width: 100%;
+  font: inherit;
+}
+#mlApp #xp input[type="checkbox"] {
+  width: auto;
+}
+#mlApp #xp input[type="number"] {
+  width: 120px;
+}
+#xp .between {
+  flex-wrap: wrap;
+}
+#xp .row {
+  row-gap: 12px;
+}
+#xp .row label {
+  display: grid;
+  gap: 4px;
+}
+#xp .row select {
+  font: inherit;
+}
+#xpStatus:not(:empty) {
+  font-weight: 600;
+  color: var(--purple);
+}
+#xpOut table {
+  white-space: nowrap;
+}
+@media (max-width: 690px) {
+  #nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #nav button {
+    padding: 8px 4px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  #nav button[data-key="lab"]:after {
+    display: none;
+  }
+  .mlNav .row {
+    min-width: 0;
+  }
+  .modelMenu > div {
+    position: static;
+    width: auto;
+  }
+}

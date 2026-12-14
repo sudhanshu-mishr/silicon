@@ -8,9 +8,9 @@ const SocUI = (() => {
     engine?.terminate();
     engine = null;
   }
-  function open(page, { model, samples, brief, stats, table, fmt }) {
+  function open(page, { model, samples, brief, preferred, stats, table, fmt }) {
     page.innerHTML =
-      '<div class="between"><div><h2>SoC Studio</h2><p>RV32I subset · 512 B instruction ROM · 1 KiB RAM · memory-mapped accelerator</p></div><button id="scDesign">Chip architect</button></div>' +
+      '<div class="between"><div><h2>Firmware</h2><p>RV32I subset · 512 B instruction ROM · 1 KiB RAM · memory-mapped accelerator</p></div><button id="scDesign">Chip architect</button></div>' +
       '<div class="card pad advStack advHero"><div class="row" id="scExamples"></div><label>System brief<textarea id="scBrief" rows="2" maxlength="600"></textarea></label><div class="row"><button id="scBuild" class="dark">Generate system</button><span>Regenerating replaces the firmware editor.</span></div></div><div id="scState" role="status"></div><div id="scSystem" class="advStack"></div>';
     const input = $("scBrief"),
       status = $("scState"),
@@ -39,7 +39,13 @@ const SocUI = (() => {
       invalidate();
       try {
         const design = Architect.compile(input.value, model, samples),
-          plan = design.eligible[0],
+          plan =
+            (input.value === brief &&
+              design.eligible.find(
+                (p) =>
+                  p.lanes === preferred?.lanes && p.pipe === preferred.pipe,
+              )) ||
+            design.eligible[0],
           first = design.build(plan).core.report;
         const initial = Soc.make(design, plan, 0);
         box.innerHTML =
@@ -47,7 +53,10 @@ const SocUI = (() => {
           esc(design.description) +
           '</h2><div class="denseFlow"><span>Program ROM</span> → <span>RV32 CPU</span> ↔ <span>32-bit bus</span> ↔ <span>RAM · Timer · GPIO · MAC</span></div>' +
           stats([
-            ["MAC lanes", plan.lanes],
+            [
+              "MAC lanes",
+              plan.lanes + (plan.pipe ? " · registered" : " · direct"),
+            ],
             ["Format", first.bits + "b / F" + first.frac],
             ["Core cycles", plan.cycles],
             ["FPGA", initial.target.toUpperCase()],
@@ -55,7 +64,7 @@ const SocUI = (() => {
           "<details><summary>Address map and instruction set</summary>" +
           table(["Bytes", "Mode", "Peripheral"], Soc.registers) +
           "<p>Separate instruction ROM. Use x0 through x31, ADDI, ADD, SUB, XOR, OR, AND, LW, SW, BEQ, BNE and EBREAK. Use labels for branches. Misaligned or unmapped accesses halt with a trap. EBREAK ends the test. This educational core has no OS, interrupts or external sensor drivers.</p></details></div>" +
-          '<div class="mlSplit"><div class="card pad advStack"><div class="between"><h2>Firmware</h2><button id="scRestore">Restore generated code</button></div><textarea id="scCode" aria-label="Assembly editor" spellcheck="false" rows="18" maxlength="8192"></textarea><div class="row"><button class="dark" id="scRun">Assemble &amp; simulate</button><button hidden id="scStop">Stop</button><button id="scAll">Run all vectors</button></div></div>' +
+          '<div class="mlSplit"><div class="card pad advStack"><div class="between"><h2>Assembly editor</h2><button id="scRestore">Restore generated code</button></div><textarea id="scCode" aria-label="Assembly editor" spellcheck="false" rows="18" maxlength="8192"></textarea><div class="row"><button class="dark" id="scRun">Assemble &amp; simulate</button><button hidden id="scStop">Stop</button><button id="scAll">Run all vectors</button></div></div>' +
           '<div class="card pad advStack"><label>Boot vector<select id="scVector">' +
           Array.from(
             { length: first.count },

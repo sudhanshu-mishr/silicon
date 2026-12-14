@@ -5,6 +5,7 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 const icons = {
+  soc: "M4 4h16v16H4zM9 9h6v6H9zM8 1v3m8-3v3M8 20v3m8-3v3M1 8h3m-3 8h3M20 8h3m-3 8h3",
   ml: "M4 5h4v4H4zM16 5h4v4h-4zM10 15h4v4h-4zM6 9l6 6 6-6M8 7h8",
   pcb: "M3 3h18v18H3zM3 9h6v6h6V9h6M9 3v6m6 6v6",
   rtl: "M4 5h16v14H4zM8 10l3 2-3 2m5 0h3",
@@ -34,8 +35,9 @@ const pages = {
   rtl: "My RTL",
   pcb: "PCB Studio",
   ml: "ML Studio",
-  wave: "RTL debugger",
+  soc:"SoC Studio",
   lab: "ALU lab",
+  wave: "RTL debugger",
   shield: "Formal checks",
   gates: "Synthesis",
   time: "Timing",
@@ -97,8 +99,8 @@ function linkList(id, items, selected, click) {
         '" class="' +
         (selected === k ? "active" : "") +
         '">' +
-        icon(id === "nav" ? k : "chip") +
-        (id === "nav" ? v : v[0]) +
+        icon(id !== "designs" ? k : "chip") +
+        (id !== "designs" ? v : v[0]) +
         "</button>",
     )
     .join("");
@@ -145,7 +147,12 @@ function draw() {
         ? "Live model"
         : "Recorded runs";
   stop();
-  linkList("nav", pages, view, (k) => {
+  const active=view==="ml"&&MLStudio.system()?"soc":view;
+  const go=(k)=>{
+    if(k==="soc"||k==="ml"){
+      MLStudio.switchStudio(k==="soc");
+      view="ml";return draw();
+    }
     if (k === "ml" || k === "pcb" || k === "rtl") {
       view = k;
       return draw();
@@ -156,14 +163,19 @@ function draw() {
       view = k;
       draw();
     }
-  });
+  };
+  const demos=["wave","shield","gates","time","state"];
+  const links=(demo)=>Object.fromEntries(Object.entries(pages).filter(([k])=>demos.includes(k)===demo));
+  linkList("nav",links(false),active,go);
+  linkList("recordedNav",links(true),active,go);
+  $("examples").open=demos.includes(view);
   linkList(
     "designs",
     designs,
     ["rtl", "pcb", "ml"].includes(view) ? null : key,
     (k) => load(k),
   );
-  $("breadcrumb").textContent = pages[view];
+  $("breadcrumb").textContent = pages[active];
   if (view === "rtl") return openRTL();
   if (view === "ml") return MLStudio.open();
   if (view === "pcb") return PCB.open();
@@ -852,7 +864,7 @@ if (live) {
   $("info").textContent = "Open editor";
   $("info").onclick = () => location.assign("/");
 }
-view = ["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc"].includes(location.hash)
+view = ["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
   ? "ml"
   : location.hash === "#pcb"
     ? "pcb"

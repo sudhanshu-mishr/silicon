@@ -15,7 +15,8 @@ const MLStudio = (() => {
     "Repair lab",
     "Board twin",
     "Chip architect",
-    "SoC Studio",
+    "Firmware",
+    "Compare designs",
   ];
   const settings = { limit: 100, reserve: 8, accuracy: 95, goal: "Balanced" };
   const llm = {
@@ -39,21 +40,23 @@ const MLStudio = (() => {
     M.evaluate(model, b, M.csv(model, MLDemo.rows.join("\n"))),
   );
   let section =
-      location.hash === "#soc"
-        ? 11
-        : location.hash === "#architect"
-          ? 10
-          : location.hash === "#repair"
-            ? 8
-            : location.hash === "#twin"
-              ? 9
-              : location.hash === "#advisor"
-                ? 7
-                : location.hash === "#fpga"
-                  ? 6
-                  : location.hash === "#accelerator"
-                    ? 5
-                    : 0,
+      location.hash === "#compare"
+        ? 12
+        : location.hash === "#soc"
+          ? 11
+          : location.hash === "#architect"
+            ? 10
+            : location.hash === "#repair"
+              ? 8
+              : location.hash === "#twin"
+                ? 9
+                : location.hash === "#advisor"
+                  ? 7
+                  : location.hash === "#fpga"
+                    ? 6
+                    : location.hash === "#accelerator"
+                      ? 5
+                      : 0,
     selected = 0,
     precision = 8,
     n = 4,
@@ -138,6 +141,7 @@ const MLStudio = (() => {
     if ($("mlNote")) $("mlNote").textContent = s;
   };
   function stop() {
+    Explorer.stop();
     SocUI.stop();
     ArchitectUI.stop();
     RepairUI.stop();
@@ -231,20 +235,67 @@ const MLStudio = (() => {
       notice(e.message);
     }
   }
+  const system = () => section >= 10;
+  function switchStudio(soc) {
+    if (soc !== system()) section = soc ? 12 : 0;
+  }
   function open() {
     stop();
+    const groups = [
+      ["Model", [0, 1, 2, 3]],
+      ["Hardware", [4, 5, 6]],
+      ["Review", [7, 8, 9]],
+      ["SoC", [10, 12, 11]],
+    ];
+    const group = groups.findIndex(([, items]) => items.includes(section));
+    $("breadcrumb").textContent = system() ? "SoC Studio" : "ML Studio";
+    for (const b of $("nav").children)
+      b.classList.toggle("active", b.dataset.key === (system() ? "soc" : "ml"));
     $("workspace").innerHTML =
-      '<div id="mlApp"><div class="between"><div><h1>ML Studio</h1><p>Model analysis and hardware exploration · On device</p></div><div class="row">' +
+      '<div id="mlApp"><div class="between mlNav"><div class="row">' +
+      (system()
+        ? ""
+        : '<select aria-label="Tool group" id="mlGroup">' +
+          groups
+            .slice(0, 3)
+            .map(
+              ([name], i) =>
+                '<option value="' +
+                i +
+                '" ' +
+                (i === group ? "selected" : "") +
+                ">" +
+                name +
+                "</option>",
+            )
+            .join("") +
+          "</select>") +
+      groups
+        .map(
+          ([, items], j) =>
+            '<div class="row" ' +
+            (group === j ? "" : "hidden") +
+            ">" +
+            items
+              .map((i) =>
+                button("Tab" + i, sections[i], section === i ? "selected" : ""),
+              )
+              .join("") +
+            "</div>",
+        )
+        .join("") +
+      '</div><details class="modelMenu"><summary>Model files</summary><div class="card pad advStack"><p>ONNX · TFLite dense · SafeTensors weights · 64 MiB</p>' +
       button("Demo", "Load demo") +
       button("File", "↑  Open model", "dark") +
       button("Report", "Export report") +
-      "</div></div>" +
+      "</div></details></div>" +
       '<input type="file" hidden id="mlInput" accept=".onnx,.tflite,.safetensors"><input type="file" hidden id="mlCsv" accept=".csv">' +
-      '<div class="between mlNav"><div class="row">' +
-      sections
-        .map((x, i) => button("Tab" + i, x, section === i ? "selected" : ""))
-        .join("") +
-      '</div><p>ONNX · TFLite dense · SafeTensors weights · 64 MiB</p></div><p role="status" id="mlNote"></p><div id="mlPage"></div></div>';
+      '<p role="status" id="mlNote"></p><div id="mlPage"></div></div>';
+    if ($("mlGroup"))
+      $("mlGroup").onchange = (e) => {
+        section = groups[+e.target.value][1][0];
+        open();
+      };
     sections.forEach((_, i) =>
       on("Tab" + i, () => {
         section = i;
@@ -304,6 +355,18 @@ const MLStudio = (() => {
       advisorPage,
       architectPage,
       socPage,
+      (page) =>
+        Explorer.open(page, {
+          model,
+          samples: includeRows ? denseSamples : [],
+          table,
+          launch: (brief, plan) => {
+            socBrief = brief;
+            socPlan = plan;
+            section = 11;
+            open();
+          },
+        }),
     ][section]($("mlPage"));
   }
   let denseSamples = M.csv(model, MLDemo.rows.join("\n")),
@@ -317,12 +380,13 @@ const MLStudio = (() => {
     goal: "fast",
     pipe: false,
   };
-  let socBrief;
+  let socBrief, socPlan;
   function socPage(page) {
     SocUI.open(page, {
       model,
       samples: includeRows ? denseSamples : [],
       brief: socBrief,
+      preferred: socPlan,
       stats,
       table,
       fmt,
@@ -332,6 +396,7 @@ const MLStudio = (() => {
     ArchitectUI.open(page, {
       launchSoc: (brief) => {
         socBrief = brief;
+        socPlan = null;
         section = 11;
         open();
       },
@@ -1525,5 +1590,5 @@ const MLStudio = (() => {
     $("mlMemory").onsubmit = refresh;
     refresh();
   }
-  return { open, stop, pcbPanel };
+  return { open, stop, pcbPanel, system, switchStudio };
 })();

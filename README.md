@@ -1,5 +1,13 @@
 # Silicon AI · ML, PCB and RTL Studio
 
+## Compare SoC designs · v1.9 preview
+
+Open **SoC Studio → Compare designs** (`#compare`), select a brief and choose **Run comparison**. Recorded examples are in the sidebar under **Recorded demos**. ML Studio groups its tools under Model, Hardware and Review. Use **Model files** to load a supported classifier.
+
+The explorer tests up to four lane and pipeline configurations per FPGA family. It respects the compiler's accelerator deadline and optionally repeats the experiment on the other board. Icarus boots each supplied vector. Only passing candidates proceed to Yosys synthesis with the first boot image. Resource fit, optional INR budget and the chosen objective determine the shortlist. Change priority or supplier prices to rank completed runs again. Export JSON before leaving the screen. **Open in firmware** transfers the winning schedule.
+
+Cycles include firmware. Peak utilization is the maximum share of any one device resource. Switching counts sampled bit transitions on the PC, accumulator and partial sum across the test set. This is a partial activity proxy. Clock timing, energy and physical power require separate validation. Prices are entered by the user and cover the FPGA board only. No remote AI calls or credentials are required.
+
 ## SoC Studio · v1.8 preview
 
 Open `#soc` or choose **Build SoC** after verification in Chip architect. The browser compiles the brief locally and connects the first eligible accelerator to an RV32I subset CPU, 512-byte instruction ROM, 1 KiB data RAM, cycle timer and GPIO over a 32-bit memory-mapped bus. Choose the threshold alarm, moving average, dot product or a supported dense classifier. No installation, API key or external inference service is required.
