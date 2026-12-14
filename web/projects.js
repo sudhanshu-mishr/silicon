@@ -432,10 +432,11 @@ const Projects = (() => {
  <section class="card pad"><div class="between"><h2>System canvas</h2><span>Studio handoffs</span></div>
  <div id="systemMap"><svg aria-hidden="true" viewBox="0 0 600 240" preserveAspectRatio="none"><path d="M150 60V180H450V60M150 60L450 180" fill="none" stroke="#9882dc" stroke-dasharray="5 4" stroke-width="2"/></svg></div>
  <div id="nodeDetail"></div></section></div>
- <div class="projectSide"><section class="card pad"><h2>Saved projects</h2><div id="savedList"></div></section>
+ <div class="projectSide"><div id="learning"></div><section class="card pad"><h2>Saved projects</h2><div id="savedList"></div></section>
  <section class="card pad"><label for="projectNotes">Engineering notes</label><textarea id="projectNotes" rows="5" maxlength="5000" placeholder="Record decisions, constraints or next steps…"></textarea>
  <details><summary>What gets saved?</summary><p>Save project keeps your notes, RTL sources, board configuration, model and validation data, design briefs and firmware edits. Run results and live instrument readings are temporary. Save before switching or refreshing. Clearing this site's data removes local projects.</p></details></section></div></div></div>`;
     $("projectError").textContent = problem;
+    learningPanel();
     for (const [id, key] of [
       ["projectName", "name"],
       ["projectNotes", "notes"],

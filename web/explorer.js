@@ -115,7 +115,7 @@ const Explorer = (() => {
  <label><input type="checkbox" id="xpBoth"> Also test the other FPGA family</label>
  <div class="row">${["up5k", "hx8k", "budget"].map((k) => "<label>" + k.toUpperCase() + ' ₹ <input type="number" min="0" step="any" placeholder="Optional" id="xp' + k + '"></label>').join("")}</div><p>Enter your supplier prices per board. A budget excludes unpriced boards. All designs on one board share its price.</p></div></details>
  <div class="row"><button class="dark" id="xpRun">Run comparison</button><button id="xpStop" hidden>Stop</button><span id="xpHint"></span></div></div>
- <div role="status" id="xpStatus"></div><div id="xpOut" class="advStack"></div>
+ <div id="xpHistory" hidden></div><div role="status" id="xpStatus"></div><div id="xpOut" class="advStack"></div>
  <details class="card pad"><summary>How the comparison works</summary><p>We sample eligible schedules starting with the compiler choice, fastest schedule, fewest lanes and a different pipeline when possible. Each row must pass every provided vector. Cycles include boot and firmware and show the worst case tested. Synthesis uses the first boot image. Peak is the largest fraction of LUT, flip-flop, block RAM or DSP capacity used. Fits means resource counts only. Routing and clock frequency remain unverified.</p><p>Switching counts known bit transitions on the program counter, accumulator and partial sum across all tests. This limited proxy omits clock trees, glitches and other signals. It cannot establish power in watts. Ranking excludes failed, over-capacity and over-budget designs, then removes designs beaten or matched on every metric with at least one strict improvement. Ties favor fewer cycles, then lower peak usage.</p></details>`;
     const brief = $("xpBrief"),
       example = $("xpExample"),
@@ -139,9 +139,23 @@ const Explorer = (() => {
             : text + " on " + alt,
         );
       }
-      return targets.flatMap((b, i) => {
+      const history = Intelligence.memory();
+      const ordered = targets.flatMap((b, i) => {
         const design = i ? Architect.compile(b, model, samples) : d;
-        return shortlist(design, num("N")).map((plan) => ({
+        const pool = shortlist(design, 8);
+        const choices = Intelligence.prioritize(
+          history,
+          design,
+          pool,
+          goal.value,
+        );
+        const chosen = choices.slice(0, num("N"));
+        // Reserve a challenger slot so successful history cannot freeze exploration.
+        const unseen = choices.find((c) => !c.estimate);
+        if (unseen && chosen.every((c) => c.estimate))
+          chosen[chosen.length - 1] = unseen;
+        return chosen.map(({ plan, estimate }) => ({
+          estimate,
           design,
           plan,
           brief: b,
@@ -149,8 +163,34 @@ const Explorer = (() => {
           state: "Queued",
         }));
       });
+      const messages = ordered
+        .filter((x) => x.estimate)
+        .map(
+          ({ target, plan, estimate: e }) =>
+            target.toUpperCase() +
+            " · " +
+            plan.lanes +
+            "× " +
+            (plan.pipe ? "registered" : "direct") +
+            " · " +
+            e.cases +
+            (e.cases === 1 ? " similar case · " : " similar cases · ") +
+            Math.round(e.cycles) +
+            " cycles · " +
+            Math.round(e.peak * 100) +
+            "% peak · " +
+            Math.round(e.fit * 100) +
+            "% fit history",
+        );
+      $("xpHistory").hidden = !messages.length;
+      $("xpHistory").textContent =
+        "Historical estimates for queued designs · " +
+        messages.join(" / ") +
+        ". New checks decide the result.";
+      return ordered;
     }
     function refresh() {
+      $("xpHistory").hidden = true;
       rows = [];
       out.replaceChildren();
       status.textContent = "";
@@ -271,7 +311,7 @@ const Explorer = (() => {
           );
     }
     for (const el of [goal, $("xpbudget"), $("xpup5k"), $("xphx8k")])
-      el.oninput = render;
+      el.oninput = () => (rows.length ? render() : refresh());
     function lock(v) {
       running = v;
       halt.hidden = !v;
@@ -391,12 +431,14 @@ const Explorer = (() => {
           }
           render();
         }
+        const learned = Intelligence.record(Intelligence.designRows(rows));
         status.textContent =
           "Finished · " +
           rows.filter((x) => x.state === "Fits").length +
           " of " +
           rows.length +
-          " fit the resource limits.";
+          " fit the resource limits." +
+          (learned ? " Local learning updated." : "");
       } catch (e) {
         if (!dead) status.textContent = e.message;
       } finally {

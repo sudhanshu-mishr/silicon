@@ -460,12 +460,21 @@ const Inspect = (() => {
       [e.file]: s.slice(0, e.at) + e.to + s.slice(e.at + e.from.length),
     };
   }
-  async function experiment(files, root, baseline, simulate, progress, models) {
+  async function experiment(
+    files,
+    root,
+    baseline,
+    simulate,
+    progress,
+    models,
+    order,
+  ) {
     const repair = baseline.status === "Failed";
     if (!baseline.checks.length || !(repair || baseline.status === "Passed"))
       throw Error("Run a bench with CHECK comparisons first.");
     const route = cone(root, baseline.bad[0]?.signal);
-    const changes = edits(files, root, route, predict(baseline.bad, models));
+    const pool = edits(files, root, route, predict(baseline.bad, models));
+    const changes = repair && order ? order(pool) : pool;
     if (!changes.length)
       throw Error(
         "No supported edits found in the instantiated design. The bench is always excluded.",

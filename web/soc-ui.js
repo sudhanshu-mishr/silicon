@@ -214,7 +214,8 @@ const SocUI = (() => {
               " vectors · " +
               checked +
               " checks · trace for vector " +
-              (p.index + 1);
+              (p.index + 1) +
+              Intelligence.firmware(trace, design);
             if (p.index !== start)
               $("scData").textContent =
                 "Failing inputs " +

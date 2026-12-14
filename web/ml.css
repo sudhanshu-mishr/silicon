@@ -793,3 +793,79 @@
   color: #b5272e;
   background: #ffecec;
 }
+.learnOpen {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  padding: 16px;
+  border-radius: 13px;
+}
+.learnOpen span:nth-child(2) {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.learnOpen small {
+  font-weight: 400;
+}
+.learnDot {
+  height: 10px;
+  width: 10px;
+  background: #ced0da;
+  border-radius: 50%;
+}
+.learnDot.on {
+  background: #41975a;
+  box-shadow: 0 0 0 4px #e1f8e9;
+}
+#learnDialog {
+  width: min(600px, 94vw);
+  max-height: 88dvh;
+}
+#learnDialog p {
+  color: var(--gray);
+  line-height: 1.55;
+  font-size: 13px;
+}
+#learnDialog .metrics10 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-size: 12px;
+}
+#learnDialog .metrics10 > div {
+  padding: 10px;
+}
+#learnDialog .row,
+#learnDialog .between {
+  flex-wrap: wrap;
+}
+.learnToggle,
+#learnDialog section,
+#learnDialog details {
+  display: block;
+  margin: 16px 0;
+}
+.learnToggle {
+  font-weight: 600;
+}
+#learnDialog section {
+  background: var(--paper);
+  padding: 16px;
+  border-radius: 12px;
+}
+#learnDialog .row {
+  margin-top: 12px;
+}
+#learnMsg:not(:empty),
+#xpHistory {
+  margin-top: 10px;
+  color: #5334a8;
+  font-size: 13px;
+}
+#learnHistory {
+  max-height: 165px;
+  overflow: auto;
+}
+#learnDialog summary {
+  cursor: pointer;
+  font-weight: 600;
+}

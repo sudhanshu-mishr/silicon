@@ -148,6 +148,7 @@ class Handler(BaseHTTPRequestHandler):
             "/inspect.js": "text/javascript",
             "/rtl.js": "text/javascript",
             "/rtl-core.js": "text/javascript",
+            "/intelligence.js": "text/javascript",
             "/projects.js": "text/javascript",
             "/explorer.js": "text/javascript",
             "/soc.js": "text/javascript",

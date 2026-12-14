@@ -195,7 +195,15 @@ const openRTL = (() => {
                 e.regressions +
                 " regressions"
               : "") +
-            (e.preferred ? " · tried first by model" : "");
+            (e.history
+              ? " · similar trials " +
+                e.history.wins +
+                " passed / " +
+                e.history.losses +
+                " failed"
+              : e.preferred
+                ? " · bundled model preference"
+                : "");
           row.append(change, status);
           if (e.verdict === "Candidate") {
             const apply = document.createElement("button");
@@ -238,6 +246,7 @@ const openRTL = (() => {
             .catch(() => null)
         : null;
       if (id !== job) return;
+      const history = Intelligence.memory();
       baseline.study = await Inspect.experiment(
         files,
         root,
@@ -253,8 +262,16 @@ const openRTL = (() => {
           if ($("analysisNote")) $("analysisNote").textContent = notice;
         },
         ranker?.models,
+        (changes) => Intelligence.teachOrder(history, baseline, changes),
       );
-      if (id === job) notice = "";
+      if (id === job) {
+        const cases = Intelligence.repairRows(baseline, baseline.study);
+        notice = Intelligence.record(cases)
+          ? "Local learning updated from " +
+            cases.length +
+            " conclusive single edits."
+          : "";
+      }
     } catch (e) {
       if (id === job) notice = e.message;
     } finally {
@@ -441,6 +458,7 @@ const openRTL = (() => {
     if (status.includes("PASS") || status === "Passed")
       $("rtlStatus").classList.add("good");
     const first = bad[0];
+    if (first && $("inspector")) $("inspector").open = true;
     area.innerHTML =
       "<p>" +
       ms +

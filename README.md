@@ -1,5 +1,16 @@
 # Silicon AI · Hardware workbench
 
+## Silicon Intelligence Engine · v2.1 preview
+
+Open **Projects → Silicon Intelligence → Learn on this device**. Learning starts off and uses future runs across projects in this browser. To include an older project, reopen it and repeat the relevant experiment. No external AI service or installation is needed.
+
+- **Train and evaluate** runs Icarus on six 3-bit logic faults and both candidate edits per fault. It measures first-choice repairs on six separate 4-bit variants with the same operator pairs. Only the 3-bit evidence enters memory. The comparison isolates calibration from personal history. This small synthetic benchmark cannot predict accuracy on arbitrary RTL.
+- **My RTL → Run & verify → Find repairs** uses quantized mismatch features to rank edits within the existing signal-path priority. Similar passing edits gain weight, failed edits lose weight, and regressions receive a larger penalty. Inconclusive trials and paired edits are excluded. A candidate must still pass the unchanged testbench. Add independent cases before accepting a change.
+- **SoC Studio → Compare designs** uses distance-weighted history for the same board, operation, precision and schedule with similar layer dimensions. Previous resource overflows reduce priority. An untested alternative gets a slot when available. History can influence the shortlist. Only fresh simulation and synthesis qualify a result. Incomplete jobs and tool errors supply no training labels.
+- **Firmware** recognizes recurring categories such as CPU traps and missing result stores. Check the trace before attributing a root cause.
+
+The engine keeps up to 256 distinct summaries in local storage. These include hardware dimensions, aggregated metrics, edit types, timestamps and outcomes. It does not store source code, model weights, names, raw vectors or logs in that history. Use **Export evidence** to inspect the records. Pausing retains them. **Clear history** removes this engine's cases separately from project snapshots and the older Design DNA preferences. Clearing site data removes all local data. Run `node --test tests/intelligence.cjs` to reproduce the learning tests.
+
 ## Projects · v2.0 preview
 
 The default page is now **Projects**. Open a studio directly with `#rtl`, `#pcb`, `#ml`, `#compare` or `#soc`. The local assistant recognizes supported board templates, project checks, RTL debugging, classifier exploration and SoC briefs. It uses deterministic rules and the existing compilers. It requires no model download, remote inference or API key.
