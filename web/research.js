@@ -293,10 +293,9 @@ const Research = (() => {
       (Math.log2(b) * chain) / 32,
     ];
   }
-  function fit(rows) {
+  function fit(rows, labels = ["activity", "levels", "cells"]) {
     const x = rows.map(geometry),
-      n = x[0].length,
-      labels = ["activity", "levels", "cells"];
+      n = x[0].length;
     const a = arr(n, (i) =>
       arr(n + 3, (j) =>
         x.reduce(
@@ -321,11 +320,17 @@ const Research = (() => {
   function estimate(model, c) {
     const x = geometry(c);
     return Object.fromEntries(
-      Object.entries(model).map(([key, w]) => [key, Math.max(1, dot(w, x))]),
+      Object.entries(model).map(([key, w]) => [
+        key,
+        Math.max(key === "carry" ? 0 : 1, dot(w, x)),
+      ]),
     );
   }
-  function benchmark(rows) {
-    const model = fit(rows.filter((r) => r.bits !== 16)),
+  function benchmark(rows, labels) {
+    const model = fit(
+        rows.filter((r) => r.bits !== 16),
+        labels,
+      ),
       test = rows.filter((r) => r.bits === 16);
     return {
       n: test.length,
@@ -336,7 +341,7 @@ const Research = (() => {
             test.length,
         ]),
       ),
-      model: fit(rows),
+      model: fit(rows, labels),
     };
   }
   function discover(model, bits, n, goal) {

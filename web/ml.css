@@ -1009,3 +1009,28 @@
     padding: 15px;
   }
 }
+#research .labBadge {
+  padding: 6px 10px;
+  background: #eeeaff;
+  color: #5538af;
+  font: 600 12px var(--mono);
+  border-radius: 9px;
+}
+#research .labTabs {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+#research .labTabs button {
+  flex: auto;
+}
+#graphResult small {
+  display: block;
+  margin-top: 6px;
+}
+#research .labFields > * {
+  min-width: 0;
+}
+#research .between {
+  flex-wrap: wrap;
+  gap: 12px;
+}

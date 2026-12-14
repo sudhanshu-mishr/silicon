@@ -1,5 +1,31 @@
 # Silicon AI · Hardware workbench
 
+## Cross-family Research Lab · v2.3 preview
+
+Open **Research Lab → Cross-family** and pick a family to exclude. **Train and compare** runs locally in a worker. **Continue training** adds new stimuli twice, replaying earlier cases. Each family has its own browser-local checkpoint. Export the checkpoint before clearing site data. **Replay with Icarus** recomputes all four sites for the selected seed and compares the resulting features. Download the instrumented block and testbench for inspection.
+
+The corpus contains 1,536 simulated injections across six fixed blocks, with 32 sampled cycles per case. Five are small teaching blocks covering an ALU, partial-product multiplier, FIFO occupancy logic, handshake state machine and RV32I ADDI datapath. The sixth instruments Alex Forencich's [verilog-axis priority encoder](https://github.com/alexforencich/verilog-axis/blob/master/rtl/priority_encoder.v). Its original MIT notice and source are in training/priority_encoder.v, Git blob cf82512ba84c43cfddc7728782493241b563b8f3. Faults are transient XOR masks at one of four predefined signals. The graph edges and clock dependencies are specified manually. This task requires paired internal reference and faulty observations. It does not localize arbitrary uploaded designs.
+
+Each split trains on five families using seeds 0–7, then 0–15, then 0–23. Seeds 24–31 select checkpoints on those same families. Only the excluded family supplies test data, with seeds 32–63. A directed graph convolution pools incoming and outgoing neighbors separately. The first round tests widths 6 and 12 at learning rates 0.025 and 0.1 for 12 epochs. Continuation preserves the selected width and compares both rates against the saved checkpoint using validation loss. Each round reports the same test set. Repeated scores are correlated.
+
+### What explains accuracy?
+
+Round three accuracy on 128 cases per excluded family, using the bundled stimuli.
+
+| Family | Most mismatches | Graph model | Upstream rule alone | Graph retrained without upstream divergence |
+| --- | ---: | ---: | ---: | ---: |
+| FIFO | 50.8% | 100% | 100% | 52.3% |
+| FSM | 73.4% | 100% | 100% | 64.1% |
+| ALU, multiplier, ADDI and encoder (each) | 100% | 100% | 100% | 100% |
+
+The UI baseline picks the node with the largest mismatch rate, resolving ties in signal order. The additional rule picks the node with the most mismatches unexplained by its inputs, accounting for the prior cycle on registered dependencies. This feature alone solves the benchmark. The results show the value of signal instrumentation and dependency information. They establish no advantage over that rule. These are controlled synthetic faults, with one topology per family and no independent industrial validation.
+
+Run `node training/compare.cjs` to reproduce the comparison. `node training/graphs.cjs` regenerates the data using native Icarus. `node --test tests/graph.cjs` checks split integrity, checkpoint behavior, simulator replay and calibration.
+
+### FPGA resource calibration
+
+**Architecture search** adds an iCE40 model using Yosys synth_ice40 on 120 configurations. The table compares predictions with stored mapping counts where available. The 20 held-out 16-bit configurations gave mean absolute errors of 1.06 LUTs, 0.47 carry cells and 0.0013 flip-flops before refitting all rows. Regenerate with `node training/ice.cjs`. Generic validation remains separate. Actual clock frequency, watts and physical area require further implementation and measurement.
+
 ## Research Lab · v2.2 preview
 
 Open **Research Lab → Generate and train** in the browser. No installation, account with an AI provider or API key is needed for training. Save the model JSON before reloading. **Download dataset** uses the current controls, so keep the same settings to reproduce a run.
