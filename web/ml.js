@@ -361,6 +361,7 @@ const MLStudio = (() => {
           samples: includeRows ? denseSamples : [],
           table,
           launch: (brief, plan) => {
+            SocUI.restore(null);
             socBrief = brief;
             socPlan = plan;
             section = 11;
@@ -396,6 +397,7 @@ const MLStudio = (() => {
     ArchitectUI.open(page, {
       launchSoc: (brief) => {
         socBrief = brief;
+        SocUI.restore(null);
         socPlan = null;
         section = 11;
         open();
@@ -1590,5 +1592,62 @@ const MLStudio = (() => {
     $("mlMemory").onsubmit = refresh;
     refresh();
   }
-  return { open, stop, pcbPanel, system, switchStudio };
+  function snapshot() {
+    return {
+      model,
+      bytes,
+      isDemo,
+      results,
+      denseSamples,
+      includeRows,
+      socBrief,
+      socPlan,
+      settings,
+      design,
+      targets,
+      llm,
+    };
+  }
+  function restore(data) {
+    ({
+      model,
+      bytes,
+      isDemo,
+      results,
+      denseSamples,
+      includeRows,
+      socBrief,
+      socPlan,
+    } = data);
+    for (const [obj, key] of [
+      [settings, "settings"],
+      [design, "design"],
+      [targets, "targets"],
+      [llm, "llm"],
+    ])
+      Object.assign(obj, data[key]);
+    limits.floor = settings.accuracy;
+  }
+  return {
+    open,
+    stop,
+    pcbPanel,
+    system,
+    switchStudio,
+    snapshot,
+    restore,
+    setBrief(text) {
+      if (
+        socBrief !== text ||
+        (SocUI.snapshot() && SocUI.snapshot().text !== text)
+      ) {
+        socBrief = text;
+        socPlan = null;
+        SocUI.restore(null);
+      }
+    },
+    selectTool: (i) => {
+      section = i;
+    },
+  };
 })();

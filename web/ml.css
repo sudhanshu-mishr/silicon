@@ -556,3 +556,240 @@
     width: auto;
   }
 }
+#projects,
+.projectMain,
+.projectSide {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  align-content: start;
+}
+.projectGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 27%);
+  gap: 18px;
+}
+#projects {
+  max-width: 1280px;
+  margin: auto;
+}
+#projects .row,
+#projects .between {
+  flex-wrap: wrap;
+}
+#projects p,
+#projects small,
+#projectStatus,
+#savedList,
+#projects summary,
+#projects .between span {
+  color: var(--gray);
+  font-size: 13px;
+  line-height: 1.6;
+}
+#projectStatus {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#projects label {
+  font-weight: 650;
+  display: block;
+  margin: 0 0 10px;
+}
+#projectName {
+  font-size: 21px;
+  letter-spacing: -0.6px;
+  font-weight: 650;
+  width: 100%;
+  border: 0;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 15px;
+  background: transparent;
+}
+#projectTask,
+#projectNotes {
+  padding: 12px;
+  border: 1px solid #dadde6;
+  min-width: 0;
+  background: var(--paper);
+  border-radius: 9px;
+  font: inherit;
+  color: inherit;
+}
+#projectTask {
+  flex: 1;
+}
+#projectNotes {
+  width: 100%;
+  resize: vertical;
+  margin-bottom: 12px;
+}
+#guide button {
+  padding: 12px 18px;
+}
+#projects .prompts {
+  gap: 6px;
+  margin-top: 10px;
+}
+.prompts button {
+  border: 0;
+  background: #f3f1fb;
+  color: #5b3cad;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+#guidance:not(:empty) {
+  padding-top: 12px;
+}
+#guidance button,
+#nodeDetail button {
+  margin: 9px 7px 0 0;
+}
+#systemMap {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px 14%;
+  padding: 22px 5%;
+  background:
+    radial-gradient(#d5d8e5 1px, transparent 1px) 0 0/14px 14px,
+    #f8f9fc;
+  border-radius: 12px;
+  margin: 14px 0;
+}
+#systemMap > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+#systemMap button {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 4px 9px;
+  padding: 15px;
+  text-align: left;
+  border-radius: 12px;
+  box-shadow: 0 3px 8px #23306409;
+}
+#systemMap button svg {
+  color: var(--purple);
+}
+#systemMap button span,
+#systemMap button small {
+  grid-column: 2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--gray);
+  font-size: 12px;
+}
+#systemMap [aria-pressed="true"] {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px #6844da19;
+  background: #fcfbff;
+}
+#systemMap [aria-pressed="true"] strong {
+  color: #5938bc;
+}
+#savedList {
+  margin-top: 14px;
+  max-height: 340px;
+  overflow: auto;
+}
+#savedList button {
+  display: grid;
+  text-align: left;
+  width: 100%;
+  margin-bottom: 6px;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+#savedList small {
+  font-size: 11px;
+}
+#projects summary {
+  cursor: pointer;
+}
+#nodeDetail,
+#guidance {
+  overflow-wrap: anywhere;
+}
+#projectError {
+  color: #98401e;
+}
+#projectError:empty {
+  display: none;
+}
+@media (max-width: 1080px) {
+  .projectGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .projectSide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 690px) {
+  .projectSide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #systemMap {
+    gap: 20px 8%;
+    padding: 14px 3%;
+  }
+  #systemMap button {
+    display: block;
+    padding: 10px 7px;
+  }
+  #systemMap button > * {
+    display: block;
+    margin: 4px 0;
+  }
+  #projects .pad {
+    padding: 14px;
+  }
+  #projectStatus {
+    max-width: 32vw;
+  }
+  #projectSave {
+    white-space: nowrap;
+  }
+  header {
+    gap: 5px;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 50px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #projects .card {
+    animation: projectIn 0.18s ease-out;
+  }
+  @keyframes projectIn {
+    from {
+      opacity: 0.6;
+      transform: translateY(3px);
+    }
+  }
+}
+.savedRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+}
+#savedList .savedRow button + button {
+  font-size: 18px;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--gray);
+}
+#savedList .savedRow button + button:hover {
+  color: #b5272e;
+  background: #ffecec;
+}

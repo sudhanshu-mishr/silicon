@@ -99,7 +99,7 @@ const Explorer = (() => {
     }
     return { base, metrics: { cycles, activity, checks, count } };
   }
-  let cancel;
+  let cancel, draft;
   function stop() {
     cancel?.();
     cancel = null;
@@ -171,7 +171,25 @@ const Explorer = (() => {
       brief.value = Architect.examples[example.selectedIndex];
       refresh();
     };
-    example.onchange();
+    if (draft) {
+      example.selectedIndex = draft.example;
+      brief.value = draft.text;
+      for (const k of ["N", "Goal", "up5k", "hx8k", "budget"])
+        $("xp" + k).value = draft[k];
+      $("xpBoth").checked = draft.both;
+      refresh();
+    } else example.onchange();
+    function remember() {
+      draft = {
+        text: brief.value,
+        example: example.selectedIndex,
+        both: $("xpBoth").checked,
+      };
+      for (const k of ["N", "Goal", "up5k", "hx8k", "budget"])
+        draft[k] = $("xp" + k).value;
+    }
+    $("xp").addEventListener("input", remember);
+    $("xp").addEventListener("change", remember);
     brief.oninput = refresh;
     $("xpN").onchange = refresh;
     $("xpBoth").onchange = refresh;
@@ -391,6 +409,16 @@ const Explorer = (() => {
       }
     };
   }
-  return { open, stop, rank, shortlist, measure };
+  return {
+    open,
+    stop,
+    rank,
+    shortlist,
+    measure,
+    snapshot: () => draft,
+    restore: (d) => {
+      draft = d;
+    },
+  };
 })();
 if (typeof module !== "undefined") module.exports = Explorer;

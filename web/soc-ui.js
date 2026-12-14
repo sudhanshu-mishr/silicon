@@ -1,5 +1,6 @@
 const SocUI = (() => {
-  let engine,
+  let draft,
+    engine,
     epoch = 0,
     timer;
   function stop() {
@@ -15,9 +16,13 @@ const SocUI = (() => {
     const input = $("scBrief"),
       status = $("scState"),
       box = $("scSystem");
-    input.value = brief || Architect.examples[0];
+    input.value =
+      draft?.origin === brief && draft
+        ? draft.text
+        : brief || Architect.examples[0];
     const hex = (n) => "0x" + n.toString(16).padStart(3, "0");
     function invalidate() {
+      draft = { origin: brief, text: input.value };
       stop();
       box.replaceChildren();
       status.textContent = "Generate a system for this brief.";
@@ -35,7 +40,8 @@ const SocUI = (() => {
       },
     );
     $("scDesign").onclick = () => $("mlTab10").click();
-    function build() {
+    function build(resume = false) {
+      const prior = resume === true && draft?.origin === brief ? draft : null;
       invalidate();
       try {
         const design = Architect.compile(input.value, model, samples),
@@ -76,8 +82,24 @@ const SocUI = (() => {
           vector = $("scVector"),
           out = $("scResults"),
           summary = $("scSummary");
-        code.value = initial.program;
-        vector.value = String(design.spec.kind === "alarm" ? 3 : 0);
+        code.value = prior?.code ?? initial.program;
+        vector.value = String(
+          prior?.index < first.count
+            ? prior.index
+            : design.spec.kind === "alarm"
+              ? 3
+              : 0,
+        );
+        function remember() {
+          draft = {
+            origin: brief,
+            text: input.value,
+            code: code.value,
+            edited: code.value !== initial.program,
+            index: +vector.value,
+          };
+        }
+        remember();
         const project = (i) => Soc.make(design, plan, i, code.value);
         function lock(b) {
           for (const x of [
@@ -92,6 +114,7 @@ const SocUI = (() => {
           $("scStop").hidden = !b;
         }
         function reset() {
+          remember();
           stop();
           lock(false);
           out.replaceChildren();
@@ -109,6 +132,7 @@ const SocUI = (() => {
         reset();
         vector.onchange = reset;
         code.oninput = () => {
+          remember();
           stop();
           out.replaceChildren();
           summary.textContent = "Firmware changed. Reassemble to verify.";
@@ -170,6 +194,7 @@ const SocUI = (() => {
                 p = current;
                 trace = t;
                 vector.value = String(index);
+                remember();
               }
               if (!t.ok) break;
               passed++;
@@ -311,7 +336,14 @@ const SocUI = (() => {
       }
     }
     $("scBuild").onclick = build;
-    build();
+    build(true);
   }
-  return { open, stop };
+  return {
+    open,
+    stop,
+    snapshot: () => draft,
+    restore: (d) => {
+      draft = d;
+    },
+  };
 })();

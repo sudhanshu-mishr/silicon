@@ -1,4 +1,12 @@
-# Silicon AI · ML, PCB and RTL Studio
+# Silicon AI · Hardware workbench
+
+## Projects · v2.0 preview
+
+The default page is now **Projects**. Open a studio directly with `#rtl`, `#pcb`, `#ml`, `#compare` or `#soc`. The local assistant recognizes supported board templates, project checks, RTL debugging, classifier exploration and SoC briefs. It uses deterministic rules and the existing compilers. It requires no model download, remote inference or API key.
+
+Try **Build a water filter alarm at 650 L with Pico**. Review the plan and build the board. Return to Projects, select the sensor board and choose **Compare threshold on FPGA**. Open Firmware to run the inputs or choose **Generate board RTL** from the canvas for a behavioral testbench. The FPGA handoff copies the rising threshold. Sensor interfaces, power faults and physical wiring remain separate. Falling soil thresholds use the board RTL path. The canvas shows available workflows between studios.
+
+**Save project** writes a named snapshot to IndexedDB for this site and browser profile. Save a copy to branch, or open a saved entry to restore it. Save before switching or refreshing. Snapshots include RTL files and top, board and baseline, model and validation inputs, design settings, comparison brief, firmware draft and notes. They can contain private source and model weights. The project URL identifies a local record and cannot transfer it to another device. Browser storage quotas apply. Clearing site data removes saved projects. Re-run simulations and synthesis to regenerate temporary results. Concurrent saves use revision checks to protect newer edits.
 
 ## Compare SoC designs · v1.9 preview
 

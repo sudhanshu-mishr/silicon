@@ -297,5 +297,12 @@ const ArchitectUI = (() => {
       }
     };
   }
-  return { open, stop };
+  return {
+    open,
+    stop,
+    snapshot: () => brief,
+    restore: (b) => {
+      brief = b;
+    },
+  };
 })();

@@ -5,6 +5,7 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 const icons = {
+ home:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   soc: "M4 4h16v16H4zM9 9h6v6H9zM8 1v3m8-3v3M8 20v3m8-3v3M1 8h3m-3 8h3M20 8h3m-3 8h3",
   ml: "M4 5h4v4H4zM16 5h4v4h-4zM10 15h4v4h-4zM6 9l6 6 6-6M8 7h8",
   pcb: "M3 3h18v18H3zM3 9h6v6h6V9h6M9 3v6m6 6v6",
@@ -32,6 +33,7 @@ const icon = (k) =>
   icons[k] +
   '"/></svg>';
 const pages = {
+ home:"Projects",
   rtl: "My RTL",
   pcb: "PCB Studio",
   ml: "ML Studio",
@@ -153,7 +155,7 @@ function draw() {
       MLStudio.switchStudio(k==="soc");
       view="ml";return draw();
     }
-    if (k === "ml" || k === "pcb" || k === "rtl") {
+    if (k === "home" || k === "pcb" || k === "rtl") {
       view = k;
       return draw();
     }
@@ -176,6 +178,10 @@ function draw() {
     (k) => load(k),
   );
   $("breadcrumb").textContent = pages[active];
+  $("info").hidden=!live && ["rtl","pcb","ml","home"].includes(view);
+  $("projectSave").hidden=demos.includes(view)||view==="lab";
+  $("projectStatus").hidden=$("projectSave").hidden;
+  if(view==="home"){$("export").hidden=true;return Projects.home()}
   if (view === "rtl") return openRTL();
   if (view === "ml") return MLStudio.open();
   if (view === "pcb") return PCB.open();
@@ -857,7 +863,7 @@ $("export").onclick = () => {
 $("about").innerHTML = icon("info") + "About the studio";
 $("about").onclick = $("info").onclick = () => {
   $("message").innerHTML =
-    "<h2>Silicon AI · Preview</h2><p>Edit logic and exhaustively check operand pairs in the live ALU lab. For waveform playback, press Space to play or pause and use the arrow keys to jump between checks.</p><p>Explore recorded Icarus and Yosys results for six example designs. Apply fix switches to a measured run of the repaired design. No server executes uploaded code in this preview.</p><p>Use My RTL for in-browser simulation. SAT comparison and optional Ollama suggestions require the local editor. Reloading discards preview changes.</p>";
+    "<h2>Silicon AI · Preview</h2><p>Edit logic and exhaustively check operand pairs in the live ALU lab. For waveform playback, press Space to play or pause and use the arrow keys to jump between checks.</p><p>Explore recorded Icarus and Yosys results for six example designs. Apply fix switches to a measured run of the repaired design. No server executes uploaded code in this preview.</p><p>Use My RTL for in-browser simulation. SAT comparison and optional Ollama suggestions require the local editor. Use Save project to store studio inputs in this browser. Unsaved changes and simulation results are discarded on reload.</p>";
   $("dialog").showModal();
 };
 if (live) {
@@ -868,5 +874,5 @@ view = ["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#archit
   ? "ml"
   : location.hash === "#pcb"
     ? "pcb"
-    : "rtl";
-draw();
+    : location.hash==="#rtl"?"rtl":"home";
+Projects.start().then(draw);

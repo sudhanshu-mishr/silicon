@@ -585,7 +585,13 @@ const openRTL = (() => {
     paint();
   }
   let backup;
-  return function show(incoming) {
+  show.snapshot = () => ({ files, active, sample, top, trace });
+  show.restore = (data) => {
+    ({ files, active, sample, top, trace } = data);
+  };
+  show.status = () => (busy ? "Running" : result?.status || "Ready");
+  return show;
+  function show(incoming) {
     if (incoming) {
       if (busy) return alert("Stop the running simulation before importing.");
       if (
@@ -601,7 +607,9 @@ const openRTL = (() => {
         ? "board.sv"
         : incoming["network.sv"]
           ? "network.sv"
-          : "silicon_tile.sv";
+          : incoming["silicon_tile.sv"]
+            ? "silicon_tile.sv"
+            : Object.keys(incoming)[0];
       sample = false;
       top = "tb";
       trace = !incoming["network.sv"];
@@ -744,5 +752,5 @@ const openRTL = (() => {
       lock();
       output();
     };
-  };
+  }
 })();

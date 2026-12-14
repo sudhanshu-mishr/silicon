@@ -220,8 +220,8 @@ const PCB = (() => {
       flow = c.type === "flow";
     $("workspace").innerHTML =
       '<div id="board"><div class="between title"><div><h1>PCB Studio</h1><p>Behavioral prototype · Runs on this device</p></div><div class="row">' +
-      btn("Load", "Open project") +
-      btn("Save", "Save project", "dark") +
+      btn("Load", "Import board") +
+      btn("Save", "Export board", "dark") +
       '<input id="bdFile" type="file" accept=".json" hidden></div></div>' +
       '<form id="bdPrompt" class="card"><input aria-label="Describe your alarm" maxlength="300" id="bdText" required><button class="action">Generate board</button></form><div id="bdSamples" class="row">' +
       Object.entries(B.profiles)
@@ -604,6 +604,16 @@ const PCB = (() => {
     open,
     pause,
     design: () => structuredClone(c),
+    snapshot: () => ({ c, base, promptText, mode }),
+    restore: (data) => {
+      ({ c, base, promptText, mode } = data);
+      reset();
+    },
+    generate: (text) => {
+      const next = B.generate(text);
+      promptText = text;
+      install(next);
+    },
     useBoard(next) {
       const clean = { ...B.validate(next), lab: E.config(next) };
       if (E.checks(clean).length) throw Error("Resolve board conflicts first.");
