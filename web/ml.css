@@ -382,3 +382,21 @@
   padding: 12px 14px;
   font: 13px var(--mono);
 }
+.scTrace {
+  max-height: 350px;
+  overflow: auto;
+}
+#scSystem .card {
+  min-width: 0;
+}
+#scCode {
+  font: 13px/1.55 monospace;
+  tab-size: 2;
+  resize: vertical;
+  white-space: pre;
+}
+#scState,
+#scSummary {
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}

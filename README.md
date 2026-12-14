@@ -1,5 +1,15 @@
 # Silicon AI · ML, PCB and RTL Studio
 
+## SoC Studio · v1.8 preview
+
+Open `#soc` or choose **Build SoC** after verification in Chip architect. The browser compiles the brief locally and connects the first eligible accelerator to an RV32I subset CPU, 512-byte instruction ROM, 1 KiB data RAM, cycle timer and GPIO over a 32-bit memory-mapped bus. Choose the threshold alarm, moving average, dot product or a supported dense classifier. No installation, API key or external inference service is required.
+
+1. Choose **Run all vectors**. Each vector boots a fresh system in Icarus. The default alarm at 500 L takes 39 system cycles on vector 4, including firmware overhead. Brief deadlines apply to accelerator cycles only.
+2. Inspect the bus trace and machine code. Try replacing the result store `sw x7, 0(x2)` with `addi x0, x0, 0`. The testbench checks writes even for expected zeros. Restore generated code before continuing.
+3. After a pass, **Download SoC ZIP** exports the selected boot image, assembly, RTL, weights, testbench, trace and Yosys script. **Synthesize SoC** adds the mapped netlist and resource counts. The ZIP includes model parameters and an input sample. Keep it private.
+
+The editor accepts a limited RV32I subset with integer registers, labels and 12-bit immediates. EBREAK halts. Invalid bus accesses trap. Simulation is cycle bounded and checks final state against the quantized reference on supplied inputs. It cannot prove equivalence for every input or validate physical sensors. RAM loads wait one extra cycle for synchronous block RAM. The trace shows completed bus accesses. Resource counts exclude routing, timing closure and board pin checks. This preview does not generate a complete SoC bitstream. Run `node --test tests/soc.cjs` for assembler, RTL, fault and export tests.
+
 ## Chip architect · v1.7 preview
 
 Open `/#architect` and choose **Generate & verify**. This local, rule-based compiler accepts four prompt families. Edit an example to change the data width, core deadline, target, lane count or pipeline. Unsupported requirements and impossible deadlines produce an error.

@@ -15,6 +15,7 @@ const MLStudio = (() => {
     "Repair lab",
     "Board twin",
     "Chip architect",
+    "SoC Studio",
   ];
   const settings = { limit: 100, reserve: 8, accuracy: 95, goal: "Balanced" };
   const llm = {
@@ -38,19 +39,21 @@ const MLStudio = (() => {
     M.evaluate(model, b, M.csv(model, MLDemo.rows.join("\n"))),
   );
   let section =
-      location.hash === "#architect"
-        ? 10
-        : location.hash === "#repair"
-          ? 8
-          : location.hash === "#twin"
-            ? 9
-            : location.hash === "#advisor"
-              ? 7
-              : location.hash === "#fpga"
-                ? 6
-                : location.hash === "#accelerator"
-                  ? 5
-                  : 0,
+      location.hash === "#soc"
+        ? 11
+        : location.hash === "#architect"
+          ? 10
+          : location.hash === "#repair"
+            ? 8
+            : location.hash === "#twin"
+              ? 9
+              : location.hash === "#advisor"
+                ? 7
+                : location.hash === "#fpga"
+                  ? 6
+                  : location.hash === "#accelerator"
+                    ? 5
+                    : 0,
     selected = 0,
     precision = 8,
     n = 4,
@@ -135,6 +138,7 @@ const MLStudio = (() => {
     if ($("mlNote")) $("mlNote").textContent = s;
   };
   function stop() {
+    SocUI.stop();
     ArchitectUI.stop();
     RepairUI.stop();
     AdvisorUI.stop();
@@ -299,6 +303,7 @@ const MLStudio = (() => {
       advisorPage,
       advisorPage,
       architectPage,
+      socPage,
     ][section]($("mlPage"));
   }
   let denseSamples = M.csv(model, MLDemo.rows.join("\n")),
@@ -312,8 +317,24 @@ const MLStudio = (() => {
     goal: "fast",
     pipe: false,
   };
+  let socBrief;
+  function socPage(page) {
+    SocUI.open(page, {
+      model,
+      samples: includeRows ? denseSamples : [],
+      brief: socBrief,
+      stats,
+      table,
+      fmt,
+    });
+  }
   function architectPage(page) {
     ArchitectUI.open(page, {
+      launchSoc: (brief) => {
+        socBrief = brief;
+        section = 11;
+        open();
+      },
       model,
       samples: includeRows ? denseSamples : [],
       hasRows: denseSamples.length > 0,

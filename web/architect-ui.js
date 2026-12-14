@@ -21,6 +21,7 @@ const ArchitectUI = (() => {
       stats,
       fmt,
       launch,
+      launchSoc,
     },
   ) {
     page.innerHTML =
@@ -248,11 +249,12 @@ const ArchitectUI = (() => {
               result.expected.length +
               " vectors.") +
           "</p>" +
-          '<div class="row"><button class="dark" id="arFPGA">Map in FPGA lab →</button><button id="arDownload">Download project ZIP</button><button id="arRTL">Inspect board RTL</button></div><p>Source project includes weights, quantized inputs, testbenches, constraints, build script and report. Run synthesis and routing in FPGA lab for timing and bitstream.</p><details><summary>Register map · 32-bit AXI4-Lite</summary>' +
+          '<div class="row"><button class="dark" id="arFPGA">Map in FPGA lab →</button><button id="arSoc">Build SoC</button><button id="arDownload">Download project ZIP</button><button id="arRTL">Inspect board RTL</button></div><p>Source project includes weights, quantized inputs, testbenches, constraints, build script and report. Run synthesis and routing in FPGA lab for timing and bitstream.</p><details><summary>Register map · 32-bit AXI4-Lite</summary>' +
           table(["Offset", "Mode", "Function"], map) +
           "</details><details><summary>Generated SystemVerilog</summary><pre>" +
           esc(core.files["network.sv"]) +
           "</pre></details></div>";
+        $("arSoc").onclick = () => launchSoc(brief);
         $("arDownload").onclick = () => {
           const report = {
             brief,
