@@ -1,5 +1,29 @@
 # Silicon AI · Hardware workbench
 
+## Research Lab · v2.2 preview
+
+Open **Research Lab → Generate and train** in the browser. No installation, account with an AI provider or API key is needed for training. Save the model JSON before reloading. **Download dataset** uses the current controls, so keep the same settings to reproduce a run.
+
+### Fault localization
+
+Generate 1,024 to 8,192 single-fault variants of four-stage 8-bit rotate/add circuits. Each JSONL record contains golden and mutated Verilog, the injection stage (zero-based), constants, 32 inputs and paired output traces. The UI numbers stages from one. The network sees bitwise mismatch and difference rates, overall mismatch rate and three rotation features. Each circuit's four variants stay together across the approximately 70/15/15 train, validation and test split.
+
+The 20 → 16 → 4 network learns inversions first. Full tuning updates 404 parameters on all four fault types, including increments and stuck bits. Rank-2 LoRA learns 112 parameters across both layers with the original weights and biases frozen. Checkpoints minimize validation cross-entropy. Test accuracy measures localization given a fault in this family. It cannot establish performance on unrelated RTL or identify a fault-free design.
+
+| Seed | Base | Full | Rank-2 LoRA |
+| --- | ---: | ---: | ---: |
+| 42 | 86.4% | 100% | 100% |
+| 7 | 86.9% | 100% | 99.8% |
+| 19 | 87.6% | 100% | 100% |
+
+Each run used 4,096 variants, ten epochs per phase and 612 held-out examples. **Replay with Icarus** independently compares a selected pair of traces. To reuse the exported weights outside the site, save one line from designs.jsonl as trace.json and run `node training/predict.cjs silicon-localizer-42.json trace.json`. It recomputes features from expected, actual and constants and returns zero-based stages and scores for each version.
+
+### Architecture search
+
+Compare four unsigned modular adder reductions across two topologies and one or two cycles of latency. Ridge regression estimates switching activity, generic cells and logic depth from 120 simulated and synthesized configurations. The benchmark withholds 20 configurations of width 16 before refitting on all rows. **Validate all four** runs 64 vectors per candidate with Icarus and reranks with fresh activity and Yosys results. Stars indicate nondominated choices across those three metrics and latency. Check the latency before integrating RTL. These proxies depend on stimulus and synthesis settings. Physical power, timing and area require technology-specific tools and constraints.
+
+Developer checks use `node --test tests/research.cjs`. Run `node training/check-faults.cjs` with native Icarus to check the default dataset or `node training/reductions.cjs` to regenerate the adder data with the project's simulation and synthesis dependencies.
+
 ## Silicon Intelligence Engine · v2.1 preview
 
 Open **Projects → Silicon Intelligence → Learn on this device**. Learning starts off and uses future runs across projects in this browser. To include an older project, reopen it and repeat the relevant experiment. No external AI service or installation is needed.

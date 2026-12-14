@@ -869,3 +869,143 @@
   cursor: pointer;
   font-weight: 600;
 }
+#research,
+#labBody,
+.labStack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 17px;
+  min-width: 0;
+}
+#research {
+  max-width: 1120px;
+  margin: 0 auto;
+  gap: 14px;
+}
+#research .between,
+#research .row {
+  flex-wrap: wrap;
+}
+#research p,
+#labStatus,
+#labReplayResult {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--gray);
+  margin: 5px 0 0;
+}
+#research .row:has(#labStatus:empty):has(#labCancel[hidden]),
+#labResults:empty,
+#labReplayResult:empty {
+  display: none;
+}
+#research .labTabs {
+  display: flex;
+  background: #e9ebf1;
+  border-radius: 11px;
+  padding: 4px;
+  gap: 4px;
+}
+#research .labTabs button {
+  border: 0;
+  background: transparent;
+  color: var(--gray);
+}
+#research .labTabs button.selected {
+  background: white;
+  color: #4327a6;
+  box-shadow: 0 1px 4px #19204818;
+}
+#research .labFields,
+#research .labScores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+  gap: 12px;
+}
+#research label,
+#research summary {
+  font-weight: 600;
+  font-size: 13px;
+  color: #484e61;
+}
+#research summary {
+  cursor: pointer;
+}
+#research input,
+#research select {
+  border: 1px solid var(--line);
+  background: #f8f9fb;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: 14px var(--mono);
+}
+#research .labFields :is(input, select) {
+  display: block;
+  margin-top: 7px;
+  width: 100%;
+}
+#labCase {
+  width: 90px;
+}
+#research .labScores > div {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--gray);
+}
+#research .labScores .picked {
+  background: #f1edff;
+  border-color: #bba9ff;
+  color: #5032ae;
+}
+#research .labScores strong {
+  font: 600 19px var(--mono);
+  display: block;
+  margin-top: 6px;
+}
+#research .labScores {
+  margin: 12px 0;
+}
+#research table {
+  width: 100%;
+  white-space: nowrap;
+  font-size: 13px;
+}
+#research th,
+#research td {
+  padding: 11px 12px;
+  text-align: left;
+}
+#research .labBar {
+  display: inline-block;
+  width: 78px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #e8e9f0;
+  margin-right: 12px;
+}
+#research .labBar i {
+  height: 7px;
+  background: var(--purple);
+  display: block;
+}
+#research pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#research details[open] button {
+  margin-top: 10px;
+}
+@media (max-width: 690px) {
+  #research .labTabs button {
+    padding: 9px 8px;
+    font-size: 12px;
+  }
+  #research .labScores,
+  #research .labFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #research .pad {
+    padding: 15px;
+  }
+}

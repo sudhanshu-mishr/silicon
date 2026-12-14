@@ -1,0 +1,1085 @@
+{
+  "version": "Yosys 0.60 (git sha1 5bafeb77d, ccache clang++ 18.1.3 -O3 -flto -flto)",
+  "rows": [
+    {
+      "bits": 4,
+      "n": 4,
+      "tree": true,
+      "pipe": false,
+      "cells": 46,
+      "levels": 8,
+      "activity": 5.857142857142857
+    },
+    {
+      "bits": 4,
+      "n": 4,
+      "tree": true,
+      "pipe": true,
+      "cells": 54,
+      "levels": 6,
+      "activity": 9.73015873015873
+    },
+    {
+      "bits": 4,
+      "n": 4,
+      "tree": false,
+      "pipe": false,
+      "cells": 46,
+      "levels": 8,
+      "activity": 5.857142857142857
+    },
+    {
+      "bits": 4,
+      "n": 4,
+      "tree": false,
+      "pipe": true,
+      "cells": 54,
+      "levels": 6,
+      "activity": 9.73015873015873
+    },
+    {
+      "bits": 4,
+      "n": 6,
+      "tree": true,
+      "pipe": false,
+      "cells": 74,
+      "levels": 10,
+      "activity": 10.333333333333334
+    },
+    {
+      "bits": 4,
+      "n": 6,
+      "tree": true,
+      "pipe": true,
+      "cells": 82,
+      "levels": 8,
+      "activity": 14.317460317460318
+    },
+    {
+      "bits": 4,
+      "n": 6,
+      "tree": false,
+      "pipe": false,
+      "cells": 74,
+      "levels": 10,
+      "activity": 10.333333333333334
+    },
+    {
+      "bits": 4,
+      "n": 6,
+      "tree": false,
+      "pipe": true,
+      "cells": 82,
+      "levels": 8,
+      "activity": 14.317460317460318
+    },
+    {
+      "bits": 4,
+      "n": 8,
+      "tree": true,
+      "pipe": false,
+      "cells": 102,
+      "levels": 10,
+      "activity": 13.984126984126984
+    },
+    {
+      "bits": 4,
+      "n": 8,
+      "tree": true,
+      "pipe": true,
+      "cells": 110,
+      "levels": 8,
+      "activity": 18.126984126984127
+    },
+    {
+      "bits": 4,
+      "n": 8,
+      "tree": false,
+      "pipe": false,
+      "cells": 102,
+      "levels": 12,
+      "activity": 14.047619047619047
+    },
+    {
+      "bits": 4,
+      "n": 8,
+      "tree": false,
+      "pipe": true,
+      "cells": 110,
+      "levels": 10,
+      "activity": 18.22222222222222
+    },
+    {
+      "bits": 4,
+      "n": 12,
+      "tree": true,
+      "pipe": false,
+      "cells": 158,
+      "levels": 12,
+      "activity": 21.873015873015873
+    },
+    {
+      "bits": 4,
+      "n": 12,
+      "tree": true,
+      "pipe": true,
+      "cells": 166,
+      "levels": 10,
+      "activity": 25.857142857142858
+    },
+    {
+      "bits": 4,
+      "n": 12,
+      "tree": false,
+      "pipe": false,
+      "cells": 158,
+      "levels": 16,
+      "activity": 21.841269841269842
+    },
+    {
+      "bits": 4,
+      "n": 12,
+      "tree": false,
+      "pipe": true,
+      "cells": 166,
+      "levels": 14,
+      "activity": 25.80952380952381
+    },
+    {
+      "bits": 4,
+      "n": 16,
+      "tree": true,
+      "pipe": false,
+      "cells": 214,
+      "levels": 12,
+      "activity": 30.650793650793652
+    },
+    {
+      "bits": 4,
+      "n": 16,
+      "tree": true,
+      "pipe": true,
+      "cells": 222,
+      "levels": 10,
+      "activity": 34.80952380952381
+    },
+    {
+      "bits": 4,
+      "n": 16,
+      "tree": false,
+      "pipe": false,
+      "cells": 214,
+      "levels": 20,
+      "activity": 29.555555555555557
+    },
+    {
+      "bits": 4,
+      "n": 16,
+      "tree": false,
+      "pipe": true,
+      "cells": 222,
+      "levels": 18,
+      "activity": 33.666666666666664
+    },
+    {
+      "bits": 8,
+      "n": 4,
+      "tree": true,
+      "pipe": false,
+      "cells": 128,
+      "levels": 15,
+      "activity": 11.571428571428571
+    },
+    {
+      "bits": 8,
+      "n": 4,
+      "tree": true,
+      "pipe": true,
+      "cells": 144,
+      "levels": 10,
+      "activity": 19.238095238095237
+    },
+    {
+      "bits": 8,
+      "n": 4,
+      "tree": false,
+      "pipe": false,
+      "cells": 128,
+      "levels": 15,
+      "activity": 11.571428571428571
+    },
+    {
+      "bits": 8,
+      "n": 4,
+      "tree": false,
+      "pipe": true,
+      "cells": 144,
+      "levels": 10,
+      "activity": 19.238095238095237
+    },
+    {
+      "bits": 8,
+      "n": 6,
+      "tree": true,
+      "pipe": false,
+      "cells": 208,
+      "levels": 20,
+      "activity": 20.49206349206349
+    },
+    {
+      "bits": 8,
+      "n": 6,
+      "tree": true,
+      "pipe": true,
+      "cells": 224,
+      "levels": 15,
+      "activity": 28.571428571428573
+    },
+    {
+      "bits": 8,
+      "n": 6,
+      "tree": false,
+      "pipe": false,
+      "cells": 208,
+      "levels": 20,
+      "activity": 20.49206349206349
+    },
+    {
+      "bits": 8,
+      "n": 6,
+      "tree": false,
+      "pipe": true,
+      "cells": 224,
+      "levels": 15,
+      "activity": 28.571428571428573
+    },
+    {
+      "bits": 8,
+      "n": 8,
+      "tree": true,
+      "pipe": false,
+      "cells": 288,
+      "levels": 20,
+      "activity": 28.396825396825395
+    },
+    {
+      "bits": 8,
+      "n": 8,
+      "tree": true,
+      "pipe": true,
+      "cells": 304,
+      "levels": 15,
+      "activity": 36.333333333333336
+    },
+    {
+      "bits": 8,
+      "n": 8,
+      "tree": false,
+      "pipe": false,
+      "cells": 288,
+      "levels": 22,
+      "activity": 28.063492063492063
+    },
+    {
+      "bits": 8,
+      "n": 8,
+      "tree": false,
+      "pipe": true,
+      "cells": 304,
+      "levels": 20,
+      "activity": 36.04761904761905
+    },
+    {
+      "bits": 8,
+      "n": 12,
+      "tree": true,
+      "pipe": false,
+      "cells": 448,
+      "levels": 22,
+      "activity": 43.22222222222222
+    },
+    {
+      "bits": 8,
+      "n": 12,
+      "tree": true,
+      "pipe": true,
+      "cells": 464,
+      "levels": 20,
+      "activity": 51.23809523809524
+    },
+    {
+      "bits": 8,
+      "n": 12,
+      "tree": false,
+      "pipe": false,
+      "cells": 448,
+      "levels": 26,
+      "activity": 43.46031746031746
+    },
+    {
+      "bits": 8,
+      "n": 12,
+      "tree": false,
+      "pipe": true,
+      "cells": 464,
+      "levels": 24,
+      "activity": 51.42857142857143
+    },
+    {
+      "bits": 8,
+      "n": 16,
+      "tree": true,
+      "pipe": false,
+      "cells": 608,
+      "levels": 22,
+      "activity": 60.61904761904762
+    },
+    {
+      "bits": 8,
+      "n": 16,
+      "tree": true,
+      "pipe": true,
+      "cells": 624,
+      "levels": 20,
+      "activity": 69.04761904761905
+    },
+    {
+      "bits": 8,
+      "n": 16,
+      "tree": false,
+      "pipe": false,
+      "cells": 608,
+      "levels": 30,
+      "activity": 59.58730158730159
+    },
+    {
+      "bits": 8,
+      "n": 16,
+      "tree": false,
+      "pipe": true,
+      "cells": 624,
+      "levels": 28,
+      "activity": 67.77777777777777
+    },
+    {
+      "bits": 12,
+      "n": 4,
+      "tree": true,
+      "pipe": false,
+      "cells": 219,
+      "levels": 20,
+      "activity": 17.285714285714285
+    },
+    {
+      "bits": 12,
+      "n": 4,
+      "tree": true,
+      "pipe": true,
+      "cells": 243,
+      "levels": 12,
+      "activity": 28.904761904761905
+    },
+    {
+      "bits": 12,
+      "n": 4,
+      "tree": false,
+      "pipe": false,
+      "cells": 219,
+      "levels": 20,
+      "activity": 17.285714285714285
+    },
+    {
+      "bits": 12,
+      "n": 4,
+      "tree": false,
+      "pipe": true,
+      "cells": 243,
+      "levels": 12,
+      "activity": 28.904761904761905
+    },
+    {
+      "bits": 12,
+      "n": 6,
+      "tree": true,
+      "pipe": false,
+      "cells": 357,
+      "levels": 25,
+      "activity": 30.22222222222222
+    },
+    {
+      "bits": 12,
+      "n": 6,
+      "tree": true,
+      "pipe": true,
+      "cells": 381,
+      "levels": 20,
+      "activity": 42.06349206349206
+    },
+    {
+      "bits": 12,
+      "n": 6,
+      "tree": false,
+      "pipe": false,
+      "cells": 357,
+      "levels": 25,
+      "activity": 30.22222222222222
+    },
+    {
+      "bits": 12,
+      "n": 6,
+      "tree": false,
+      "pipe": true,
+      "cells": 381,
+      "levels": 20,
+      "activity": 42.06349206349206
+    },
+    {
+      "bits": 12,
+      "n": 8,
+      "tree": true,
+      "pipe": false,
+      "cells": 495,
+      "levels": 25,
+      "activity": 41.888888888888886
+    },
+    {
+      "bits": 12,
+      "n": 8,
+      "tree": true,
+      "pipe": true,
+      "cells": 519,
+      "levels": 20,
+      "activity": 53.84126984126984
+    },
+    {
+      "bits": 12,
+      "n": 8,
+      "tree": false,
+      "pipe": false,
+      "cells": 495,
+      "levels": 30,
+      "activity": 41.79365079365079
+    },
+    {
+      "bits": 12,
+      "n": 8,
+      "tree": false,
+      "pipe": true,
+      "cells": 519,
+      "levels": 25,
+      "activity": 53.73015873015873
+    },
+    {
+      "bits": 12,
+      "n": 12,
+      "tree": true,
+      "pipe": false,
+      "cells": 771,
+      "levels": 30,
+      "activity": 65.65079365079364
+    },
+    {
+      "bits": 12,
+      "n": 12,
+      "tree": true,
+      "pipe": true,
+      "cells": 795,
+      "levels": 25,
+      "activity": 77.92063492063492
+    },
+    {
+      "bits": 12,
+      "n": 12,
+      "tree": false,
+      "pipe": false,
+      "cells": 771,
+      "levels": 37,
+      "activity": 65.85714285714286
+    },
+    {
+      "bits": 12,
+      "n": 12,
+      "tree": false,
+      "pipe": true,
+      "cells": 795,
+      "levels": 35,
+      "activity": 78
+    },
+    {
+      "bits": 12,
+      "n": 16,
+      "tree": true,
+      "pipe": false,
+      "cells": 1047,
+      "levels": 30,
+      "activity": 90.44444444444444
+    },
+    {
+      "bits": 12,
+      "n": 16,
+      "tree": true,
+      "pipe": true,
+      "cells": 1071,
+      "levels": 25,
+      "activity": 102.80952380952381
+    },
+    {
+      "bits": 12,
+      "n": 16,
+      "tree": false,
+      "pipe": false,
+      "cells": 1047,
+      "levels": 41,
+      "activity": 89.63492063492063
+    },
+    {
+      "bits": 12,
+      "n": 16,
+      "tree": false,
+      "pipe": true,
+      "cells": 1071,
+      "levels": 39,
+      "activity": 101.71428571428571
+    },
+    {
+      "bits": 16,
+      "n": 4,
+      "tree": true,
+      "pipe": false,
+      "cells": 310,
+      "levels": 22,
+      "activity": 23.253968253968253
+    },
+    {
+      "bits": 16,
+      "n": 4,
+      "tree": true,
+      "pipe": true,
+      "cells": 342,
+      "levels": 14,
+      "activity": 38.80952380952381
+    },
+    {
+      "bits": 16,
+      "n": 4,
+      "tree": false,
+      "pipe": false,
+      "cells": 310,
+      "levels": 22,
+      "activity": 23.253968253968253
+    },
+    {
+      "bits": 16,
+      "n": 4,
+      "tree": false,
+      "pipe": true,
+      "cells": 342,
+      "levels": 14,
+      "activity": 38.80952380952381
+    },
+    {
+      "bits": 16,
+      "n": 6,
+      "tree": true,
+      "pipe": false,
+      "cells": 506,
+      "levels": 30,
+      "activity": 40.142857142857146
+    },
+    {
+      "bits": 16,
+      "n": 6,
+      "tree": true,
+      "pipe": true,
+      "cells": 538,
+      "levels": 22,
+      "activity": 56.03174603174603
+    },
+    {
+      "bits": 16,
+      "n": 6,
+      "tree": false,
+      "pipe": false,
+      "cells": 506,
+      "levels": 30,
+      "activity": 40.142857142857146
+    },
+    {
+      "bits": 16,
+      "n": 6,
+      "tree": false,
+      "pipe": true,
+      "cells": 538,
+      "levels": 22,
+      "activity": 56.03174603174603
+    },
+    {
+      "bits": 16,
+      "n": 8,
+      "tree": true,
+      "pipe": false,
+      "cells": 702,
+      "levels": 30,
+      "activity": 56.01587301587302
+    },
+    {
+      "bits": 16,
+      "n": 8,
+      "tree": true,
+      "pipe": true,
+      "cells": 734,
+      "levels": 22,
+      "activity": 71.82539682539682
+    },
+    {
+      "bits": 16,
+      "n": 8,
+      "tree": false,
+      "pipe": false,
+      "cells": 702,
+      "levels": 35,
+      "activity": 55.80952380952381
+    },
+    {
+      "bits": 16,
+      "n": 8,
+      "tree": false,
+      "pipe": true,
+      "cells": 734,
+      "levels": 30,
+      "activity": 71.55555555555556
+    },
+    {
+      "bits": 16,
+      "n": 12,
+      "tree": true,
+      "pipe": false,
+      "cells": 1094,
+      "levels": 35,
+      "activity": 88
+    },
+    {
+      "bits": 16,
+      "n": 12,
+      "tree": true,
+      "pipe": true,
+      "cells": 1126,
+      "levels": 30,
+      "activity": 104.28571428571429
+    },
+    {
+      "bits": 16,
+      "n": 12,
+      "tree": false,
+      "pipe": false,
+      "cells": 1094,
+      "levels": 45,
+      "activity": 88.42857142857143
+    },
+    {
+      "bits": 16,
+      "n": 12,
+      "tree": false,
+      "pipe": true,
+      "cells": 1126,
+      "levels": 40,
+      "activity": 104.65079365079364
+    },
+    {
+      "bits": 16,
+      "n": 16,
+      "tree": true,
+      "pipe": false,
+      "cells": 1486,
+      "levels": 35,
+      "activity": 119.96825396825396
+    },
+    {
+      "bits": 16,
+      "n": 16,
+      "tree": true,
+      "pipe": true,
+      "cells": 1518,
+      "levels": 30,
+      "activity": 136.34920634920636
+    },
+    {
+      "bits": 16,
+      "n": 16,
+      "tree": false,
+      "pipe": false,
+      "cells": 1486,
+      "levels": 52,
+      "activity": 119.36507936507937
+    },
+    {
+      "bits": 16,
+      "n": 16,
+      "tree": false,
+      "pipe": true,
+      "cells": 1518,
+      "levels": 50,
+      "activity": 135.34920634920636
+    },
+    {
+      "bits": 24,
+      "n": 4,
+      "tree": true,
+      "pipe": false,
+      "cells": 501,
+      "levels": 27,
+      "activity": 35.34920634920635
+    },
+    {
+      "bits": 24,
+      "n": 4,
+      "tree": true,
+      "pipe": true,
+      "cells": 549,
+      "levels": 16,
+      "activity": 59.03174603174603
+    },
+    {
+      "bits": 24,
+      "n": 4,
+      "tree": false,
+      "pipe": false,
+      "cells": 501,
+      "levels": 27,
+      "activity": 35.34920634920635
+    },
+    {
+      "bits": 24,
+      "n": 4,
+      "tree": false,
+      "pipe": true,
+      "cells": 549,
+      "levels": 16,
+      "activity": 59.03174603174603
+    },
+    {
+      "bits": 24,
+      "n": 6,
+      "tree": true,
+      "pipe": false,
+      "cells": 819,
+      "levels": 35,
+      "activity": 59.65079365079365
+    },
+    {
+      "bits": 24,
+      "n": 6,
+      "tree": true,
+      "pipe": true,
+      "cells": 867,
+      "levels": 27,
+      "activity": 83.47619047619048
+    },
+    {
+      "bits": 24,
+      "n": 6,
+      "tree": false,
+      "pipe": false,
+      "cells": 819,
+      "levels": 35,
+      "activity": 59.65079365079365
+    },
+    {
+      "bits": 24,
+      "n": 6,
+      "tree": false,
+      "pipe": true,
+      "cells": 867,
+      "levels": 27,
+      "activity": 83.47619047619048
+    },
+    {
+      "bits": 24,
+      "n": 8,
+      "tree": true,
+      "pipe": false,
+      "cells": 1137,
+      "levels": 35,
+      "activity": 84.41269841269842
+    },
+    {
+      "bits": 24,
+      "n": 8,
+      "tree": true,
+      "pipe": true,
+      "cells": 1185,
+      "levels": 27,
+      "activity": 108.65079365079364
+    },
+    {
+      "bits": 24,
+      "n": 8,
+      "tree": false,
+      "pipe": false,
+      "cells": 1137,
+      "levels": 43,
+      "activity": 83.96825396825396
+    },
+    {
+      "bits": 24,
+      "n": 8,
+      "tree": false,
+      "pipe": true,
+      "cells": 1185,
+      "levels": 35,
+      "activity": 108.07936507936508
+    },
+    {
+      "bits": 24,
+      "n": 12,
+      "tree": true,
+      "pipe": false,
+      "cells": 1773,
+      "levels": 43,
+      "activity": 132.57142857142858
+    },
+    {
+      "bits": 24,
+      "n": 12,
+      "tree": true,
+      "pipe": true,
+      "cells": 1821,
+      "levels": 35,
+      "activity": 156.85714285714286
+    },
+    {
+      "bits": 24,
+      "n": 12,
+      "tree": false,
+      "pipe": false,
+      "cells": 1773,
+      "levels": 56,
+      "activity": 132.95238095238096
+    },
+    {
+      "bits": 24,
+      "n": 12,
+      "tree": false,
+      "pipe": true,
+      "cells": 1821,
+      "levels": 51,
+      "activity": 157.1904761904762
+    },
+    {
+      "bits": 24,
+      "n": 16,
+      "tree": true,
+      "pipe": false,
+      "cells": 2409,
+      "levels": 43,
+      "activity": 180.15873015873015
+    },
+    {
+      "bits": 24,
+      "n": 16,
+      "tree": true,
+      "pipe": true,
+      "cells": 2457,
+      "levels": 35,
+      "activity": 204.8095238095238
+    },
+    {
+      "bits": 24,
+      "n": 16,
+      "tree": false,
+      "pipe": false,
+      "cells": 2409,
+      "levels": 66,
+      "activity": 181.20634920634922
+    },
+    {
+      "bits": 24,
+      "n": 16,
+      "tree": false,
+      "pipe": true,
+      "cells": 2457,
+      "levels": 61,
+      "activity": 205.26984126984127
+    },
+    {
+      "bits": 32,
+      "n": 4,
+      "tree": true,
+      "pipe": false,
+      "cells": 692,
+      "levels": 29,
+      "activity": 47.46031746031746
+    },
+    {
+      "bits": 32,
+      "n": 4,
+      "tree": true,
+      "pipe": true,
+      "cells": 756,
+      "levels": 18,
+      "activity": 79.26984126984127
+    },
+    {
+      "bits": 32,
+      "n": 4,
+      "tree": false,
+      "pipe": false,
+      "cells": 692,
+      "levels": 29,
+      "activity": 47.46031746031746
+    },
+    {
+      "bits": 32,
+      "n": 4,
+      "tree": false,
+      "pipe": true,
+      "cells": 756,
+      "levels": 18,
+      "activity": 79.26984126984127
+    },
+    {
+      "bits": 32,
+      "n": 6,
+      "tree": true,
+      "pipe": false,
+      "cells": 1132,
+      "levels": 40,
+      "activity": 79.96825396825396
+    },
+    {
+      "bits": 32,
+      "n": 6,
+      "tree": true,
+      "pipe": true,
+      "cells": 1196,
+      "levels": 29,
+      "activity": 112.04761904761905
+    },
+    {
+      "bits": 32,
+      "n": 6,
+      "tree": false,
+      "pipe": false,
+      "cells": 1132,
+      "levels": 40,
+      "activity": 79.96825396825396
+    },
+    {
+      "bits": 32,
+      "n": 6,
+      "tree": false,
+      "pipe": true,
+      "cells": 1196,
+      "levels": 29,
+      "activity": 112.04761904761905
+    },
+    {
+      "bits": 32,
+      "n": 8,
+      "tree": true,
+      "pipe": false,
+      "cells": 1572,
+      "levels": 40,
+      "activity": 112.19047619047619
+    },
+    {
+      "bits": 32,
+      "n": 8,
+      "tree": true,
+      "pipe": true,
+      "cells": 1636,
+      "levels": 29,
+      "activity": 144
+    },
+    {
+      "bits": 32,
+      "n": 8,
+      "tree": false,
+      "pipe": false,
+      "cells": 1572,
+      "levels": 48,
+      "activity": 111.57142857142857
+    },
+    {
+      "bits": 32,
+      "n": 8,
+      "tree": false,
+      "pipe": true,
+      "cells": 1636,
+      "levels": 40,
+      "activity": 143.23809523809524
+    },
+    {
+      "bits": 32,
+      "n": 12,
+      "tree": true,
+      "pipe": false,
+      "cells": 2452,
+      "levels": 48,
+      "activity": 176.1904761904762
+    },
+    {
+      "bits": 32,
+      "n": 12,
+      "tree": true,
+      "pipe": true,
+      "cells": 2516,
+      "levels": 40,
+      "activity": 208.6031746031746
+    },
+    {
+      "bits": 32,
+      "n": 12,
+      "tree": false,
+      "pipe": false,
+      "cells": 2452,
+      "levels": 64,
+      "activity": 177.15873015873015
+    },
+    {
+      "bits": 32,
+      "n": 12,
+      "tree": false,
+      "pipe": true,
+      "cells": 2516,
+      "levels": 56,
+      "activity": 209.5079365079365
+    },
+    {
+      "bits": 32,
+      "n": 16,
+      "tree": true,
+      "pipe": false,
+      "cells": 3332,
+      "levels": 48,
+      "activity": 239.5079365079365
+    },
+    {
+      "bits": 32,
+      "n": 16,
+      "tree": true,
+      "pipe": true,
+      "cells": 3396,
+      "levels": 40,
+      "activity": 272.44444444444446
+    },
+    {
+      "bits": 32,
+      "n": 16,
+      "tree": false,
+      "pipe": false,
+      "cells": 3332,
+      "levels": 77,
+      "activity": 241.66666666666666
+    },
+    {
+      "bits": 32,
+      "n": 16,
+      "tree": false,
+      "pipe": true,
+      "cells": 3396,
+      "levels": 72,
+      "activity": 273.984126984127
+    }
+  ]
+}

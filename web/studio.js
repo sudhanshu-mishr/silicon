@@ -5,6 +5,7 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 const icons = {
+ research:"M4 19V5M4 19h16M7 15l4-6 4 3 5-8M16 4h4v4",
  home:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   soc: "M4 4h16v16H4zM9 9h6v6H9zM8 1v3m8-3v3M8 20v3m8-3v3M1 8h3m-3 8h3M20 8h3m-3 8h3",
   ml: "M4 5h4v4H4zM16 5h4v4h-4zM10 15h4v4h-4zM6 9l6 6 6-6M8 7h8",
@@ -38,6 +39,7 @@ const pages = {
   pcb: "PCB Studio",
   ml: "ML Studio",
   soc:"SoC Studio",
+  research:"Research Lab",
   lab: "ALU lab",
   wave: "RTL debugger",
   shield: "Formal checks",
@@ -138,6 +140,7 @@ async function load(k, page = "wave") {
   }
 }
 function draw() {
+  LabUI.stop();
   MLStudio.stop();
   PCB.pause();
   releaseLab();
@@ -155,7 +158,7 @@ function draw() {
       MLStudio.switchStudio(k==="soc");
       view="ml";return draw();
     }
-    if (k === "home" || k === "pcb" || k === "rtl") {
+    if (k==="research" || k === "home" || k === "pcb" || k === "rtl") {
       view = k;
       return draw();
     }
@@ -179,8 +182,9 @@ function draw() {
   );
   $("breadcrumb").textContent = pages[active];
   $("info").hidden=!live && ["rtl","pcb","ml","home"].includes(view);
-  $("projectSave").hidden=demos.includes(view)||view==="lab";
+  $("projectSave").hidden=demos.includes(view)||view==="lab"||view==="research";
   $("projectStatus").hidden=$("projectSave").hidden;
+  if(view==="research"){$("export").hidden=true;if(!live)$("info").hidden=true;return LabUI.open()}
   if(view==="home"){$("export").hidden=true;return Projects.home()}
   if (view === "rtl") return openRTL();
   if (view === "ml") return MLStudio.open();
@@ -870,7 +874,7 @@ if (live) {
   $("info").textContent = "Open editor";
   $("info").onclick = () => location.assign("/");
 }
-view = ["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
+view = location.hash==="#research"?"research":["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
   ? "ml"
   : location.hash === "#pcb"
     ? "pcb"
