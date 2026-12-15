@@ -5,6 +5,7 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 const icons = {
+ benchmark:"M3 4h18v16H3zM6 16v-4M11 16V8M16 16v-6",
  explore:"M3 3h7v7H3zM14 14h7v7h-7zM6 10v7h8M10 6h7v8",
  ide:"M3 4h18v16H3zM3 9h18M14 9v11M6 12l3 2-3 2",
  scout:"M3 8V4h5M16 4h5v4M21 16v4h-5M8 20H3v-4M4 12h5l2-4 3 8 2-4h4",
@@ -41,6 +42,7 @@ const icon = (k) =>
 const pages = {
  home:"Projects",
  explore:"Explore",
+ benchmark:"Benchmarks",
  ide:"Design IDE",
  scout:"RTL scan",
  bench:"Verify",
@@ -162,6 +164,7 @@ function draw() {
   ScoutUI.stop();
   DesignUI.stop();
   ExploreUI.stop();
+  BenchmarkUI.stop();
   Engineer.stop();
   Synthesis.invalidate();
   LabUI.stop();
@@ -183,7 +186,7 @@ function draw() {
       MLStudio.switchStudio(k==="soc");
       view="ml";return draw();
     }
-    if (k==="explore" || k==="ide" || k==="scout" || k==="bench" || k==="engine" || k==="research" || k === "home" || k === "pcb" || k === "rtl") {
+    if (k==="benchmark" || k==="explore" || k==="ide" || k==="scout" || k==="bench" || k==="engine" || k==="research" || k === "home" || k === "pcb" || k === "rtl") {
       view = k==="bench"?"compare":k;
       return draw();
     }
@@ -209,6 +212,7 @@ function draw() {
   $("info").hidden=!live && ["rtl","pcb","ml","home"].includes(view);
   $("projectSave").hidden=demos.includes(view)||view==="lab"||view==="research"||view==="engine";
   $("projectStatus").hidden=$("projectSave").hidden;
+  if(view==="benchmark"){$("export").hidden=true;$("info").hidden=true;$("projectSave").hidden=true;$("projectStatus").hidden=true;return BenchmarkUI.open()}
   if(view==="explore"){$("export").hidden=true;$("info").hidden=true;return ExploreUI.open()}
   if(view==="ide"){$("export").hidden=true;$("info").hidden=true;return DesignUI.open()}
   if(view==="scout"){$("export").hidden=true;$("info").hidden=true;return ScoutUI.open()}
@@ -905,7 +909,7 @@ if (live) {
   $("info").textContent = "Open editor";
   $("info").onclick = () => location.assign("/");
 }
-view = location.hash==="#explore"?"explore":["#learn","#ide"].includes(location.hash)?"ide":location.hash==="#scan"?"scout":location.hash==="#verify"?"compare":location.hash==="#bench"?"bench":location.hash==="#engine"?"engine":location.hash==="#research"?"research":["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
+view = location.hash==="#benchmark"?"benchmark":location.hash==="#explore"?"explore":["#learn","#ide"].includes(location.hash)?"ide":location.hash==="#scan"?"scout":location.hash==="#verify"?"compare":location.hash==="#bench"?"bench":location.hash==="#engine"?"engine":location.hash==="#research"?"research":["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
   ? "ml"
   : location.hash === "#pcb"
     ? "pcb"

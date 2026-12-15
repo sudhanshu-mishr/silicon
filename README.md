@@ -1,5 +1,11 @@
 # Silicon AI · Hardware workbench
 
+## RTL benchmarks · v3.3
+
+Open **Benchmarks** or `#benchmark` and choose **Run 49 simulations**. Select **Frame length → Before fix** and inspect check 1. Two consecutive single-beat frames carry one and two bytes. The older counter reports three bytes for the second frame. The high bit of the packed result marks a valid count. Select **Test a repair → Verify candidate** for the parent revision. Select **Load reference → Verify candidate** to replay the upstream fix on the same three seeds. You can edit the current module, load a matching replacement, or open the workload in My RTL. Download candidate edits before switching workloads.
+
+The free browser worker runs Icarus on the actual source, with no inference API. Every built-in bench uses an independent expected-value model. The ZIP contains runnable source files, tests, logs, revisions, diffs, annotated stimuli, CSV and JSON. See [the benchmark guide](docs/benchmarks.md) for coverage, scoring, custom benches and CI.
+
 ## Autonomous design exploration · v3.2 preview
 
 Open **Explore** or `#explore` and choose **Run search**. The default eight-weight dot product compares three designs. Select a row, then a block on the canvas to inspect its addresses and bus events. Use **Export trial ZIP** for RTL, testbenches, assembler listings, both programs, cell models, the mapped netlist, logs, search history and replay commands. Every computation runs locally in a browser worker. No paid service or external AI endpoint is involved.
