@@ -76,7 +76,7 @@ const Attention = (() => {
     };
   }
   function predict(m, row, lr = 0) {
-    const nodes = encode(row);
+    const nodes = row.tokens ?? encode(row);
     const project = (w, x) => w.map((a) => dot(a, x));
     for (const n of nodes) {
       n.q = project(m.q, n.x);
@@ -97,7 +97,7 @@ const Attention = (() => {
           for (let j = 0; j < x.length; j++) w[i][j] -= lr * d[i] * x[j];
       }
       nodes.forEach((n, i) => {
-        const err = p[i] - Number(i === row.label);
+        const err = p[i] - (row.target?.[i] ?? Number(i === row.label));
         const dh = n.h.map((v, j) => err * head[j] * (1 - v * v));
         update([m.out], [err], n.h);
         update(m.skip, dh, n.x);

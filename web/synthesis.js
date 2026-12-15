@@ -33,10 +33,31 @@ const Synthesis = (() => {
       const loc = document.createElement("p");
       loc.textContent = g.nodes[id].source;
       out.append(loc);
+      const diagram = document.createElement("div");
+      diagram.className = "logic26";
+      const center = document.createElement("div");
+      center.textContent = label(id);
+      if (["input", "output"].includes(g.nodes[id].type)) {
+        const follow = document.createElement("button");
+        follow.textContent = "Find in waveforms";
+        follow.onclick = () => {
+          const filter = $("rtlFilter");
+          if (!filter) {
+            follow.textContent = "Run with Auto VCD first";
+            return;
+          }
+          filter.value = g.nodes[id].name;
+          filter.dispatchEvent(new Event("input"));
+          filter.scrollIntoView({ block: "center" });
+          filter.focus({ preventScroll: true });
+        };
+        center.append(follow);
+      }
+      out.append(diagram);
       for (const side of ["to", "from"]) {
         const links = g.edges.filter((e) => e[side] === id);
         const wrap = document.createElement("div");
-        wrap.className = "row";
+        wrap.className = "logicSide";
         const head = document.createElement("strong");
         head.textContent =
           (side === "to" ? "Drivers" : "Loads") + " · " + links.length;
@@ -48,7 +69,8 @@ const Synthesis = (() => {
           button.onclick = () => draw(k);
           wrap.append(button);
         }
-        out.append(wrap);
+        diagram.append(wrap);
+        if (side === "to") diagram.append(center);
       }
     }
     for (const i of options) pick.add(new Option(label(i), i));
@@ -69,6 +91,40 @@ const Synthesis = (() => {
     block.querySelector("button").onclick = () =>
       saveLab("rtl-graph.json", JSON.stringify(g, null, 2));
     $("synDetail").prepend(block);
+    const panel = document.createElement("div");
+    panel.className = "rank26";
+    block.querySelector("summary").after(panel);
+    panel.textContent = "Ranking operator neighborhoods…";
+    fetch("./structure.json")
+      .then((r) => r.json())
+      .then(({ model, metrics }) => {
+        if (!panel.isConnected) return;
+        const { picks, depth, deepest } = Structure.rank(g, model);
+        panel.innerHTML =
+          "<strong>Graph transformer · depth estimates</strong><p>Top prediction hit a deepest operator on " +
+          metrics.hits +
+          " of " +
+          metrics.test +
+          " PCIe test designs. Each button shows the computed logic depth before mapping. Use these levels to explore structure only.</p>";
+        const row = document.createElement("div");
+        row.className = "row";
+        for (const [i, p] of [
+          ...picks,
+          { id: deepest, level: depth },
+        ].entries()) {
+          const b = document.createElement("button");
+          b.textContent =
+            (i === picks.length ? "Computed maximum" : "#" + (i + 1)) +
+            " · " +
+            g.nodes[p.id].type +
+            " · " +
+            p.level;
+          b.onclick = () => draw(p.id);
+          row.append(b);
+        }
+        panel.append(row);
+      })
+      .catch((e) => (panel.textContent = "Ranking unavailable. " + e.message));
   }
   function devices(box, job) {
     const panel = document.createElement("details");

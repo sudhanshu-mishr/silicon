@@ -1,5 +1,41 @@
 # Silicon AI · Hardware workbench
 
+## Verify · v2.6 preview
+
+Open **Projects → Open Verify** or use the `#bench` link. A faulty two-entry FIFO opens in the browser. Click **First mismatch** and step back to see which input led to the difference. Select a block or waveform to inspect its value. **Find repair** checks up to three alternate operators at the marked expression. **Open in My RTL** copies the generated source and a replay testbench into the editor. **Export evidence** includes the comparison, stimulus, verdict and any earlier failure from this repair. All runs use local WebAssembly. No API key, external AI provider or user installation is required.
+
+### What is checked
+
+The design assistant recognizes FIFO, FSM, UART, SPI, I²C and RV32I ADDI requests and opens a fixed template. Verify also has a component menu. The UART transmitter uses 8N1. The SPI transmitter uses mode 0. The I²C byte writer exposes open-drain enables and samples ACK. It requires external START, STOP and bus control. Serial components expose the remaining count on y[11:8] for debugging. The processor example executes ADDI x1,x1,imm only. These examples cover selected functions of the protocols and ISA.
+
+Yosys builds a comparison circuit from the candidate and unedited template. SAT checks all 32 output bits under unrestricted binary inputs at steps 2 through the selected bound (8, 12 or 24). Registers start at zero and synchronous reset is high only at step 1. The diagram shows comparison paths at the selected step, with values sampled before the rising edge. The first mismatch refers to the returned trace. A matching design shows one example stimulus. Repair always uses 24 steps. An inconclusive solve cannot approve an edit. Results establish bounded agreement with a template. They give no guarantee beyond that bound, no protocol certification and no proof of arbitrary uploaded RTL. The separate tests in `tests/sequence.cjs` replay traces in Icarus and check specific expected behavior for each template.
+
+**Proof scope & project learning** defaults to off. Opting in tracks successful operator edits by component and tries them first. Save the project to persist the counts in IndexedDB. Switch learning off and save to clear those counts in the current project. Saved copies remain independent. The feature does not modify model weights or upload source code.
+
+### Structural ranking in My RTL
+
+Upload synthesizable files with automatic analysis enabled or select a top and click **Synthesize**. Select a ranked operator or **Computed maximum** in the elaborated graph. Select a port to filter the current simulation by signal name. Check the source hash and hierarchy when comparing runs. Name filtering may match several instances.
+
+A separate graph transformer learns to rank likely deepest combinational operators. Directed unit-depth traversal supplies the training target and the computed comparison. It cuts at ports, memories, latches and flip-flops. Inputs include local connectivity, width, boundary flags, mux type and counts of upstream walks of lengths 2, 4 and 8. Inference skips cyclic graphs, graphs without combinational operators and designs over 6,000 nodes or 30,000 connections. Model ranking measures structural depth only. It cannot localize an actual malfunction or predict physical delay.
+
+The source manifest and weights are in `web/structure.json`. There are 279 flattened graph fingerprints across eight repositories, including small Yosys regression cases. Several sources share authors and design families. A fingerprint compares operator types, levels and directed edge widths and can merge structurally similar cases. Counts do not imply 279 independent projects.
+
+| Split | Graphs | First pick at maximum depth |
+| --- | ---: | ---: |
+| Training, six repositories | 226 | — |
+| Ethernet validation | 35 | 21 |
+| PCIe test | 18 | 13 |
+
+The highest-fanout baseline scored 0/18 on PCIe. This small comparison is exploratory. An earlier local-feature prototype used PCIe in training and scored 7/35 on Ethernet. The final model was initialized from scratch with PCIe excluded from training and Ethernet reserved for development.
+
+To reproduce, check out the eight repositories at their manifest revisions under one directory using each repository basename. With Yosys 0.52 on PATH, run the following from the project root. Use an empty graph directory. Extraction skips files that need external dependencies or exceed the four-second limit, so counts may vary with the machine.
+
+```sh
+python training/extract-structure.py /path/to/checkouts /tmp/silicon-graphs
+node training/structure.cjs /tmp/silicon-graphs
+node --test tests/sequence.cjs
+```
+
 ## Engineer · v2.5 preview
 
 Open **Engineer → Design & prove** or use the #engine link. The preview runs locally in your browser. No keys, paid models or GPU are required.

@@ -53,6 +53,7 @@ const Projects = (() => {
     });
   }
   const snapshot = () => ({
+    bench: Bench.snapshot(),
     rtl: openRTL.snapshot(),
     pcb: PCB.snapshot(),
     ml: MLStudio.snapshot(),
@@ -61,6 +62,7 @@ const Projects = (() => {
     explorer: Explorer.snapshot(),
   });
   function restore(p) {
+    Bench.restore(p.bench);
     openRTL.restore(p.rtl);
     PCB.restore(p.pcb);
     MLStudio.restore(p.ml);
@@ -251,6 +253,11 @@ const Projects = (() => {
       c.threshold +
       " " +
       Board.profiles[c.type].unit;
+    const component = q.match(/\b(fifo|fsm|uart|spi|i[²2]c|risc[- ]?v|rv32i|addi)\b/);
+    if (component && !/board|sensor|pcb|accelerator|firmware/.test(q)) {
+      const block = /risc|rv32i|addi/.test(component[1]) ? "RV32I" : component[1].replace("²","2").toUpperCase();
+      return {kind:"bench",block,action:"Open "+block+" in Verify",message:"Open a clocked "+block+" template in Verify. Compare an operator edit with the original using bounded SAT."};
+    }
     if (/board.*rtl|pcb.*rtl|alarm.*verilog/.test(q))
       return {
         message:
@@ -345,6 +352,7 @@ const Projects = (() => {
     );
   }
   function execute(k, answer) {
+    if(k==="bench"){Bench.choose(answer.block);return route("bench")}
     if (k === "rtl" || k === "pcb") return route(k);
     if (k === "generate") {
       if (!confirm("Replace the current board with this template?")) return;
@@ -424,6 +432,8 @@ const Projects = (() => {
     };
     $("workspace").innerHTML = `<div id="projects">
  <div class="between"><div><h1>Projects</h1><p>Save a snapshot in this browser. Your files stay on this device.</p></div><div class="row"><button id="copyProject">Save a copy</button><button id="newProject" class="dark">+ New project</button></div></div>
+ <section class="hero26"><div><div class="kicker">VERIFICATION BENCH &nbsp; / &nbsp; 2.6</div><h2>Follow a fault through the circuit</h2><p>Trace the failing cycle, compare both outputs and check a repair locally.</p><div class="row"><button id="openBench">Open Verify →</button><button id="openSources">My RTL</button></div></div>
+ <svg viewBox="0 0 370 164" aria-hidden="true"><g stroke="#76dfc0" stroke-width="1.3" fill="none">${Array.from({length:9},(_,i)=>`<path d="M0 ${18+i*16}h${30+i*5}L112 ${48+i*8}H258L310 ${18+i*16}h60" opacity="${0.25+i*.075}"/><circle cx="310" cy="${18+i*16}" r="2.5"/>`).join("")}</g><g transform="translate(184 82) rotate(45)" fill="#162e3d"><rect x="-56" y="-56" width="112" height="112" rx="15" stroke="#679b9f"/><rect x="-46" y="-46" width="92" height="92" rx="12" stroke="#9ae9bd"/><rect x="-36" y="-36" width="72" height="72" rx="10" fill="#c1f986"/></g><path d="M156 82h13V69h14v26h14V82h14" fill="none" stroke="#17333b" stroke-width="4"/></svg></section>
  <div role="status" id="projectError"></div>
  <div class="projectGrid"><div class="projectMain">
  <section class="card pad"><input id="projectName" maxlength="70" aria-label="Project name" placeholder="Project name">
@@ -434,8 +444,10 @@ const Projects = (() => {
  <div id="nodeDetail"></div></section></div>
  <div class="projectSide"><div id="learning"></div><section class="card pad"><h2>Saved projects</h2><div id="savedList"></div></section>
  <section class="card pad"><label for="projectNotes">Engineering notes</label><textarea id="projectNotes" rows="5" maxlength="5000" placeholder="Record decisions, constraints or next steps…"></textarea>
- <details><summary>What gets saved?</summary><p>Save project keeps your notes, RTL sources, board configuration, model and validation data, design briefs and firmware edits. Run results and live instrument readings are temporary. Save before switching or refreshing. Clearing this site's data removes local projects.</p></details></section></div></div></div>`;
+ <details><summary>What gets saved?</summary><p>Save project keeps Verify settings, optional repair preferences, your notes, RTL sources, board configuration, model and validation data, design briefs and firmware edits. Run results and live instrument readings are temporary. Save before switching or refreshing. Clearing this site's data removes local projects.</p></details></section></div></div></div>`;
     $("projectError").textContent = problem;
+    $("openBench").onclick=()=>route("bench");
+    $("openSources").onclick=()=>route("rtl");
     learningPanel();
     for (const [id, key] of [
       ["projectName", "name"],
@@ -542,6 +554,7 @@ const Projects = (() => {
       "Analyze model",
       "Compare FPGA",
       "Debug RTL",
+      "Generate UART",
     ])
       action(document.querySelector("#projects .prompts"), label, () => {
         $("projectTask").value = current.task = label;

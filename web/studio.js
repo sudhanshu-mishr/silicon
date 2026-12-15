@@ -5,6 +5,7 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 const icons = {
+ bench:"M3 4h18v16H3zM6 13h3V8h6v5h3",
  engine:"M3 12h5l3-8 3 16 3-8h4",
  research:"M4 19V5M4 19h16M7 15l4-6 4 3 5-8M16 4h4v4",
  home:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
@@ -36,6 +37,7 @@ const icon = (k) =>
   '"/></svg>';
 const pages = {
  home:"Projects",
+ bench:"Verify",
  engine:"Engineer",
   rtl: "My RTL",
   pcb: "PCB Studio",
@@ -141,7 +143,15 @@ async function load(k, page = "wave") {
     if (key === k) $("workspace").textContent = e.message;
   }
 }
+function mobileNav(open) {
+  $("mobileMenu").setAttribute("aria-expanded",String(open));
+  $("mobileMenu").textContent=open?"Close ×":"Studios ▾";
+  document.querySelector("body > aside").classList.toggle("expanded",open);
+}
+$("mobileMenu").onclick=()=>mobileNav($("mobileMenu").getAttribute("aria-expanded")!=="true");
 function draw() {
+  mobileNav(false);
+  Bench.stop();
   Engineer.stop();
   Synthesis.invalidate();
   LabUI.stop();
@@ -158,11 +168,12 @@ function draw() {
   stop();
   const active=view==="ml"&&MLStudio.system()?"soc":view;
   const go=(k)=>{
+    window.scrollTo(0,0);
     if(k==="soc"||k==="ml"){
       MLStudio.switchStudio(k==="soc");
       view="ml";return draw();
     }
-    if (k==="engine" || k==="research" || k === "home" || k === "pcb" || k === "rtl") {
+    if (k==="bench" || k==="engine" || k==="research" || k === "home" || k === "pcb" || k === "rtl") {
       view = k;
       return draw();
     }
@@ -188,6 +199,7 @@ function draw() {
   $("info").hidden=!live && ["rtl","pcb","ml","home"].includes(view);
   $("projectSave").hidden=demos.includes(view)||view==="lab"||view==="research"||view==="engine";
   $("projectStatus").hidden=$("projectSave").hidden;
+  if(view==="bench"){$("export").hidden=true;$("info").hidden=true;return Bench.open()}
   if(view==="engine"){$("export").hidden=true;$("info").hidden=true;return Engineer.open()}
   if(view==="research"){$("export").hidden=true;if(!live)$("info").hidden=true;return LabUI.open()}
   if(view==="home"){$("export").hidden=true;return Projects.home()}
@@ -872,14 +884,14 @@ $("export").onclick = () => {
 $("about").innerHTML = icon("info") + "About the studio";
 $("about").onclick = $("info").onclick = () => {
   $("message").innerHTML =
-    "<h2>Silicon AI · Preview</h2><p>Edit logic and exhaustively check operand pairs in the live ALU lab. For waveform playback, press Space to play or pause and use the arrow keys to jump between checks.</p><p>Explore recorded Icarus and Yosys results for six example designs. Apply fix switches to a measured run of the repaired design. No server executes uploaded code in this preview.</p><p>Use My RTL for in-browser simulation. SAT comparison and optional Ollama suggestions require the local editor. Use Save project to store studio inputs in this browser. Unsaved changes and simulation results are discarded on reload.</p>";
+    "<h2>Silicon AI · Preview</h2><p>Edit logic and exhaustively check operand pairs in the live ALU lab. For waveform playback, press Space to play or pause and use the arrow keys to jump between checks.</p><p>Explore recorded Icarus and Yosys results for six example designs. Apply fix switches to a measured run of the repaired design. No server executes uploaded code in this preview.</p><p>Use My RTL for in-browser simulation. Verify checks clocked components with bounded SAT. Engineer checks combinational reductions. Use Save project to store studio inputs in this browser. Unsaved changes and simulation results are discarded on reload.</p>";
   $("dialog").showModal();
 };
 if (live) {
   $("info").textContent = "Open editor";
   $("info").onclick = () => location.assign("/");
 }
-view = location.hash==="#engine"?"engine":location.hash==="#research"?"research":["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
+view = location.hash==="#bench"?"bench":location.hash==="#engine"?"engine":location.hash==="#research"?"research":["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
   ? "ml"
   : location.hash === "#pcb"
     ? "pcb"

@@ -440,8 +440,10 @@ endmodule`,
       busy = false;
       if ($("rtlCode")) lock();
     }
-    if ($("rtlCode")) refresh();
-    else {
+    if ($("rtlCode")) {
+      refresh();
+      if ($("synTop")?.value && $("autoGraph").checked) $("synRun").click();
+    } else {
       top = RTL.modules(files)[0]?.name || "";
       reset();
     }
@@ -715,7 +717,7 @@ endmodule`,
  <div class="card bar" id="rtlActions"><label>Top module &nbsp;<input id="rtlTop" list="rtlMods" placeholder="Auto" autocomplete="off"></label><datalist id="rtlMods"></datalist>
  <label><input type="checkbox" id="rtlDump"> Auto VCD</label><div class="grow"></div>
  <button id="rtlStop" hidden>Stop</button><button id="rtlCompile">Compile</button><button id="rtlRun" class="action">▶ &nbsp; Run &amp; verify</button></div>
- <div class="card pad" id="rtlDesk"><div class="between"><h2>Engineering checks</h2><button id="twoFaults">Try two faults</button></div><div class="row"><button id="goRepair">01 · Diagnose</button><button id="goGraph">02 · Synthesize &amp; inspect</button><button id="goTiming">03 · FPGA timing</button></div><p>Run a CHECK testbench to compare repairs. Select design files separately for synthesis and routing.</p></div>
+ <div class="card pad" id="rtlDesk"><div class="between"><h2>Engineering checks</h2><button id="twoFaults">Try two faults</button></div><div class="row"><button id="goRepair">01 · Diagnose</button><button id="goGraph">02 · Synthesize &amp; inspect</button><button id="goTiming">03 · FPGA timing</button></div><label><input id="autoGraph" type="checkbox" checked> Analyze uploaded designs automatically</label><p>See Logic synthesis below for graph predictions. Run a CHECK testbench to compare repairs.</p></div>
  <details class="card pad" id="inspector"><summary>Design analysis and repair</summary><div class="row"><div class="grow"></div><button id="genPanel">Generate testbench</button><button id="mapPanel">Architecture</button><button id="tryEdits" class="dark"></button><button id="undoEdit">Undo repair</button></div><p id="analysisNote" role="status"></p><div id="analysis"></div></details>
  <div class="grid"><div class="card"><div class="bar"><span id="rtlKind"></span><select aria-label="Source file" id="rtlFile"></select><div class="grow"></div><button id="rtlAdd">+ New</button><button id="rtlSave">Save</button><button id="rtlRemove">Remove</button></div>
  <div id="rtlEdit"><pre id="rtlLines"></pre><textarea id="rtlCode" wrap="off" aria-label="RTL editor" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="Drop files here or create a source file"></textarea></div></div>
