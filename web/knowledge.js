@@ -1,5 +1,6 @@
 // Only compact, reviewed observations are retained. Derive model weights again after deletion.
 const Knowledge = (() => {
+  const B = typeof module === "undefined" ? Evidence : require("./evidence");
   const key = "silicon.experience.1";
   const E =
     typeof module === "undefined" ? Experience : require("./experience");
@@ -49,11 +50,14 @@ const Knowledge = (() => {
       )
         return {
           enabled: true,
+          recipes: Array.isArray(m.recipes)
+            ? m.recipes.filter(B.valid).slice(-16)
+            : [],
           cases: m.cases.filter(E.valid).slice(-64),
           boards: m.boards.filter(validBoard).slice(-64),
         };
     } catch {}
-    return { enabled: false, cases: [], boards: [] };
+    return { enabled: false, cases: [], boards: [], recipes: [] };
   }
   function change(store, action, v) {
     const m = load(store);
@@ -63,6 +67,20 @@ const Knowledge = (() => {
     }
     if (action === "allow") m.enabled = true;
     if (!m.enabled) throw Error("Enable local memory before saving.");
+    if (action === "case" || action === "regression") {
+      if (!B.valid(v.recipe)) throw Error("Invalid witness.");
+      const recipe = v.recipe;
+      m.recipes = [
+        ...m.recipes.filter(
+          (x) => JSON.stringify(x) !== JSON.stringify(recipe),
+        ),
+        recipe,
+      ].slice(-16);
+      if (action === "case") {
+        action = "repair";
+        v = v.record;
+      }
+    }
     if (action === "repair") {
       if (!E.valid(v)) throw Error("Missing repair verification.");
       m.cases = [

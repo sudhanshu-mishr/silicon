@@ -1,5 +1,28 @@
 # Silicon AI · Hardware workbench
 
+## Design Intelligence · v3.1 preview
+
+Open **Design IDE → Sequential RTL** or `#learn`. Start with **FIFO → Reset + wiring → Generate & verify**. The editor shows both implicated modules after each individual trial fails and a joint replacement passes. Open **Experience graph**, export the regression or replay it against the editor. Return to **Workbench** to save the regression and replace both modules. Check the source first. A joint replacement restores both generated modules in full. Undo restores your working files.
+
+### What the workbench learns
+
+- **Experience graph** links architecture settings, the first observed divergence, implicated modules and the regression that checks the replacement. Select a related case to follow another failure involving the same module. Physical board constraints appear separately by profile and build ID.
+- **Regression replay** stores up to 16 opt-in recipes in the same local memory as approved repairs. No RTL is required in a recipe. Each matching diagnosis regenerates the single-fault prefix or both full traces for a joint failure, plus 40 deterministic stress cycles. It runs these against the current files and requires every proposed fix to pass. Exported benches use a nonzero exit on mismatch. A passing simulation is limited to its stimulus and checked signals.
+- **Preventive warnings** flag recognized fault patterns during editing if you previously saved a corresponding single-module repair. Click the warning to inspect the file. Disabling and erasing memory removes the saved recipes and local history. Joint trials stay out of single-label graph model training.
+- **Imported RTL** in Architecture IDE → Locate fault also supports two changes. After up to 24 single operator trials find no match, the search tests up to 36 cross-file pairs. Each match must preserve the original CHECK record count, signal names, cycles, times and expected values. It does not overwrite the imported source. The search is bounded and cannot establish a unique cause.
+
+### Open RTL training
+
+**RTL training** fits eight logistic classifiers per design directly in the browser. Pick any held-out bar to inspect the predicted and observed detection counts and per-fault results. The exported model includes weights, mutation labels and source blob. Features are a bias, eight bits from LSB upward, fraction of set bits, one-hot and zero indicators, seven adjacent XORs and seven adjacent ANDs. Each model fits for 32 passes over 192 bytes. The other 64 bytes satisfy `(73*x+19)%256 < 64` and are reserved for evaluation.
+
+Rebuild the included response matrix with `node training/field.cjs` from the repo root with Git and native Icarus installed. It checks the source blob hashes, independently checks every unmodified output, then simulates eight source changes per design for all 256 bytes. The original notices are retained in [priority_encoder.v](training/priority_encoder.v) from [verilog-axis](https://github.com/alexforencich/verilog-axis/blob/master/rtl/priority_encoder.v) and [simpleuart.v](training/simpleuart.v) from [PicoSoC](https://github.com/YosysHQ/picorv32/blob/main/picosoc/simpleuart.v).
+
+The 4,096 comparisons use injected changes on real upstream RTL, with no industrial failure records. The first selected encoder input (0x90) and transmitter byte (0x89) each exposed all eight corresponding changes. Uniform random expectations over the same held-out bytes were 6.86 and 7.34 respectively. The split evaluates unseen inputs on these fixed faults, with no claim of generalization to new circuits or failure classes.
+
+### RV32 firmware and accelerator review
+
+Open **RV32 + MAC → Dot product → Generate system → Compare accelerators**. The simulator boots up to eight eligible lane and pipeline configurations with the same assembly and input vector. It reviews launch, input writes, observed completion, score transfers, RAM and GPIO. Findings link to assembly line numbers where available. Waiting polls are omitted from the trace. The launch-to-ready interval includes firmware overhead. The ranking reports ties using verified total cycles for that input. Absolute speed, energy and board timing require physical measurements.
+
 ## Design Intelligence · v3.0 preview
 
 Open **Design IDE → Sequential RTL** or `#learn`. Choose FIFO, depth 4 and **Reset fault**, then **Generate & verify**. Inspect the failing cycle, signal path, source change and review. Choose **Enable & save repair** if you want this observation remembered. Generate the same fault with depth 8. A matching saved rule is tried before whole-module replacement and must pass both simulations on the new design. **Apply edit** keeps unrelated lines. **Apply module** replaces the entire indicated file with the generated version. Undo restores the previous source. Export a kit for the RTL, combined testbench and JSON review.

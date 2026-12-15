@@ -10,7 +10,8 @@ const ClockUI = (() => {
     timer,
     undo,
     tab = 0,
-    epoch = 0;
+    epoch = 0,
+    starter = 0;
   function stop() {
     epoch++;
     worker?.terminate();
@@ -19,6 +20,7 @@ const ClockUI = (() => {
   }
   function restore(v) {
     stop();
+    starter = 0;
     spec = { kind: "FIFO", width: 8, size: 4 };
     dirty = false;
     analysis = undo = null;
@@ -52,8 +54,8 @@ const ClockUI = (() => {
   function memory() {
     const m = K.current();
     return `<h2>Engineering memory</h2><p>${m.enabled ? "On · " + m.cases.length + " repairs · " + m.boards.length + " board results" : "Off · no repair or board history retained"}</p>
- <p>Local to this browser across projects. Saves only cases you approve, up to 64 of each type. Repairs include block settings, signal statistics, edit category, failing cycle and corrected module. Board entries contain profile, build ID, match counts and optional energy. No source code.</p>
- <button id="ckConsent">${m.enabled ? "Disable & erase history" : "Enable local memory"}</button>
+ <p>Local to this browser across projects. Saves only cases you approve, up to 64 of each type and 16 regression recipes. Recipes store block settings, failing boundary, module IDs, seed and prefix length. Repairs include block settings, signal statistics, edit category, failing cycle and corrected module. Board entries contain profile, build ID, match counts and optional energy. No source code.</p>
+ <p>${m.recipes.length} saved regression(s) · replay automatically on matching configurations.</p><button id="ckConsent">${m.enabled ? "Disable & erase history" : "Enable local memory"}</button>
  ${m.cases
    .slice()
    .reverse()
@@ -80,8 +82,17 @@ const ClockUI = (() => {
           : "Unresolved failure";
     const header = `<div class="kicker">DESIGN REVIEW &nbsp; / &nbsp; ${spec.kind}</div><h2>${title}</h2>`;
     const fix = a?.repair;
+    const regression = a?.regressions?.length
+      ? `<div class="evStrip">Saved regressions · ${a.regressions.filter((r) => !r.fail).length}/${a.regressions.length} passed on current RTL · ${a.regressions.reduce((s, r) => s + r.checks, 0)} checks</div>`
+      : "";
+    if (a?.regressionFailure)
+      return `<h2>Regression failed</h2>${regression}<p>Inspect ${esc(a.regressionFailure.signal)} at cycle ${a.regressionFailure.cycle}. The standard traces passed.</p>`;
+    if (a?.pair)
+      return `<div class="kicker">JOINT REPAIR · ${spec.kind}</div><h2>Two modules implicated</h2><p>Cycle ${a.fail.cycle} · ${esc(a.fail.signal)} diverged. Neither replacement passed alone. Together they passed 576 comparisons and all matching regressions.</p>${a.pair.names.map((f, i) => `<button data-node="${a.recipe.labels[i]}">${f} ↗</button><p>${a.pair.causes[i]}</p>`).join("")}<button class="dark" id="ckApply">Replace both modules</button> <button id="ckRemember">${m.enabled ? "Save regression" : "Enable & save regression"}</button>${regression}`;
+
     return (
       header +
+      regression +
       (a?.fail
         ? `<p>Cycle ${a.fail.cycle} · ${esc(a.fail.signal)} expected ${esc(a.fail.expected)}, observed ${esc(a.fail.actual)}</p>
  <div class="ckPath">${C.signals.map((s, i) => `<button data-node="${i}" class="${a.boundaries[i] ? "ckBad" : ""}">${s} ${a.boundaries[i] ? "×" : "✓"}</button>`).join(" → ")}</div>
@@ -148,23 +159,32 @@ const ClockUI = (() => {
         if (!K.current().enabled) {
           if (
             !confirm(
-              "Enable local memory across projects? Save this repair’s block settings, boundary statistics, edit category, cycle and corrected module in this browser. No RTL is saved by this action. You can erase history under Memory.",
+              "Enable local memory across projects? Save the block settings, failing boundary, cycle, module IDs and regression seed here. Single repairs also save boundary statistics and edit category. No RTL is saved by this action. You can erase history under Memory.",
             )
           )
             return;
           if (!store("allow")) return;
         }
-        if (store("repair", analysis.repair.record)) {
-          status("Saved locally · run diagnosis to evaluate updated weights");
+        if (
+          store(analysis.pair ? "regression" : "case", {
+            recipe: analysis.recipe,
+            record: analysis.repair?.record,
+          })
+        ) {
+          status(
+            "Saved locally · next matching diagnosis includes this regression",
+          );
           panel();
         }
       };
     if ($("ckApply"))
       $("ckApply").onclick = () => {
-        const f = analysis.repair.file;
+        const f = analysis.pair?.names[0] || analysis.repair.file;
         undo = { ...src };
-        src[f] = analysis.repair.replacement;
+        if (analysis.pair) Object.assign(src, analysis.pair.replacements);
+        else src[f] = analysis.repair.replacement;
         dirty = true;
+        starter = 0;
         $("ckFault").selectedIndex = 0;
         active = f;
         analysis = null;
@@ -172,6 +192,23 @@ const ClockUI = (() => {
         run();
       };
     $("ckUndo").hidden = !undo;
+    const notes = Experience.warnings(spec, src, K.current().cases);
+    $("ckWarning").hidden = !notes.length;
+    $("ckWarning").innerHTML = notes
+      .map(
+        (n) =>
+          `<button data-warn="${n.file}">${n.file} · L${n.line}</button> ${esc(n.reason)} Seen in ${n.count} approved repair(s).`,
+      )
+      .join("<br>");
+    $("ckWarning")
+      .querySelectorAll("button")
+      .forEach(
+        (b) =>
+          (b.onclick = () => {
+            active = b.dataset.warn;
+            editor();
+          }),
+      );
   }
   function gutter() {
     $("diLines").textContent = src[active]
@@ -206,7 +243,7 @@ const ClockUI = (() => {
     lock();
     status(t);
   }
-  function run() {
+  function run(selected) {
     stop();
     analysis = null;
     tab = 0;
@@ -230,14 +267,29 @@ const ClockUI = (() => {
       }
       finish(
         analysis.verified
-          ? "Passed · 576 checks"
-          : analysis.repair
+          ? "Passed · " +
+              (576 + analysis.regressions.reduce((n, t) => n + t.checks, 0)) +
+              " checks"
+          : analysis.repair || analysis.pair
             ? "Failure reproduced · replacement passed regression"
             : "Unresolved · inspect the first divergence",
       );
     };
     worker.postMessage({
-      clocked: { spec, files: src, cases: K.current().cases },
+      clocked: {
+        spec,
+        files: src,
+        cases: K.current().cases,
+        history:
+          selected && Evidence.valid(selected)
+            ? [
+                selected,
+                ...K.current().recipes.filter(
+                  (r) => JSON.stringify(r) !== JSON.stringify(selected),
+                ),
+              ]
+            : K.current().recipes,
+      },
     });
   }
   function open() {
@@ -246,7 +298,9 @@ const ClockUI = (() => {
         .map((k) => `<option ${k === v ? "selected" : ""}>${k}</option>`)
         .join("");
     $("workspace").innerHTML =
-      `<div id="di"><div class="between"><div><div class="kicker">SILICON AI &nbsp; / &nbsp; 3.0</div><h1>Design Intelligence</h1></div><div class="row"><button id="ckSwitch">Architecture IDE ↗</button><button id="ckZip">Export kit</button></div></div>
+      `<div id="di"><div class="between"><div><div class="kicker">SILICON AI &nbsp; / &nbsp; 3.1</div><h1>Design Intelligence</h1></div><div class="row"><button id="ckSwitch">Architecture IDE ↗</button><button id="ckZip">Export kit</button></div></div>
+ <div id="evNav"><button aria-pressed="true">Workbench</button><button>Experience graph</button><button>RTL training</button><button>RV32 + MAC ↗</button></div>
+ <div id="evView" hidden></div><div id="evWork">
  <div class="diCard diBrief"><div class="between"><strong>Sequential RTL</strong><span id="ckBadge" class="kicker">LOCAL &nbsp; / &nbsp; ${K.current().enabled ? "MEMORY ON" : "MEMORY OFF"}</span></div>
  <div class="ckControls"><label>Block<select id="ckKind">${options(C.kinds, spec.kind)}</select></label>
  <label id="ckW">Bits<select id="ckWidth">${options([4, 8, 16], spec.width)}</select></label>
@@ -254,13 +308,39 @@ const ClockUI = (() => {
    Array.from({ length: 15 }, (_, i) => i + 2),
    spec.size,
  )}</select></label>
- <label>Starting RTL<select id="ckFault">${options(["Clean", "Gate fault", "Reset fault", "Decode fault", "Wiring fault"], "Clean")}</select></label>
+ <label>Starting RTL<select id="ckFault">${options(["Clean", "Gate fault", "Reset fault", "Decode fault", "Wiring fault", "Reset + wiring", "Gate + decode"], "Clean")}</select></label>
  <button id="ckBuild" class="dark">Generate & verify →</button></div></div>
- <div class="diGrid"><div class="diEditor"><div id="diFiles"></div><div class="diSource"><div id="diLines" aria-hidden="true"></div><textarea id="diCode" wrap="off" spellcheck="false" aria-label="Clocked source"></textarea></div>
+ <div hidden id="ckWarning" role="status"></div><div class="diGrid"><div class="diEditor"><div id="diFiles"></div><div class="diSource"><div id="diLines" aria-hidden="true"></div><textarea id="diCode" wrap="off" spellcheck="false" aria-label="Clocked source"></textarea></div>
  <div class="diFoot"><label>${spec.kind} · system_top</label><button id="ckUndo" hidden>Undo</button><button id="ckWave">My RTL ↗</button><button id="diSim">Diagnose</button></div></div>
  <div class="diCard"><div id="diTabs"><button>Review</button><button>Model</button><button>Memory</button></div><div id="diPanel"></div></div></div>
  <div class="diState"><span id="diStatus" role="status"></span><button hidden id="diCancel">Cancel</button></div>
- <div class="diCard diHelp"><strong>Engineering assistant</strong><p id="ckAdvice"></p><div id="diHints"><button>Explain tradeoffs</button><button>Why did it fail?</button><button>What did we learn?</button></div></div></div>`;
+ <div class="diCard diHelp"><strong>Engineering assistant</strong><p id="ckAdvice"></p><div id="diHints"><button>Explain tradeoffs</button><button>Why did it fail?</button><button>What did we learn?</button></div></div></div></div>`;
+    $("ckFault").selectedIndex = starter;
+    const nav = Array.from($("evNav").children);
+    function mode(i) {
+      if (i === 3) {
+        MLStudio.switchStudio(true);
+        view = "ml";
+        draw();
+        $("mlTab11").click();
+        return;
+      }
+      nav.forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+      $("evWork").hidden = i !== 0;
+      $("evView").hidden = i === 0;
+      $("evView").dataset.mode = i;
+      if (i === 1)
+        EvidenceUI.graph(spec, analysis, (j, r) => {
+          mode(0);
+          if (r) run(r);
+          else {
+            active = C.files[j];
+            editor();
+          }
+        });
+      if (i === 2) EvidenceUI.training();
+    }
+    nav.forEach((b, i) => (b.onclick = () => mode(i)));
     $("ckKind").onchange = () => {
       const k = $("ckKind").value;
       $("ckW").hidden = k.startsWith("UART") || k === "FSM";
@@ -283,8 +363,12 @@ const ClockUI = (() => {
         width: $("ckW").hidden ? 8 : +$("ckWidth").value,
         size: $("ckS").hidden ? 4 : +$("ckSize").value,
       };
-      const starter = $("ckFault").selectedIndex;
-      src = C.generate(spec, starter - 1);
+      starter = $("ckFault").selectedIndex;
+      if (starter >= 5) {
+        const [first, second] = starter === 5 ? [1, 3] : [0, 2];
+        src = C.generate(spec, first);
+        src[C.files[second]] = C.generate(spec, second)[C.files[second]];
+      } else src = C.generate(spec, starter - 1);
       dirty = false;
       analysis = undo = null;
       active = "storage.v";
@@ -321,12 +405,18 @@ const ClockUI = (() => {
           panel();
         }),
     );
-    const bundle = () => ({
+    const bundle = (strict = false) => ({
       ...src,
-      "tb.sv": C.bench([
-        ...C.vectors(spec, 17, 48),
-        ...C.vectors(spec, 991, 96),
-      ]),
+      "tb.sv": C.bench(
+        [
+          ...C.vectors(spec, 17, 48),
+          ...C.vectors(spec, 991, 96),
+          ...Evidence.regressions(spec, K.current().recipes).flatMap(
+            (t) => t.rows,
+          ),
+        ],
+        strict,
+      ),
     });
     $("ckWave").onclick = () => {
       view = "rtl";
@@ -335,7 +425,7 @@ const ClockUI = (() => {
     };
     $("ckZip").onclick = () => {
       const pkg = {
-        ...bundle(),
+        ...bundle(true),
         "review.json": JSON.stringify(
           { spec, contract: C.describe(spec), analysis },
           null,
@@ -359,16 +449,18 @@ const ClockUI = (() => {
             i === 0
               ? C.describe(spec)
               : i === 1
-                ? a?.repair
-                  ? a.repair.why +
-                    " Replacing " +
-                    a.repair.file +
-                    " cleared the mismatch at cycle " +
-                    a.fail.cycle +
-                    "."
-                  : a?.verified
-                    ? "No mismatch on these traces."
-                    : "Diagnose the current files to identify a failing boundary."
+                ? a?.pair
+                  ? a.pair.causes.join(" ")
+                  : a?.repair
+                    ? a.repair.why +
+                      " Replacing " +
+                      a.repair.file +
+                      " cleared the mismatch at cycle " +
+                      a.fail.cycle +
+                      "."
+                    : a?.verified
+                      ? "No mismatch on these traces."
+                      : "Diagnose the current files to identify a failing boundary."
                 : K.current().cases.length +
                   " saved cases. The next run retrains on approved cases and checks the resulting model against 20 validation examples.";
         }),

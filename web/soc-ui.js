@@ -70,7 +70,7 @@ const SocUI = (() => {
           "<details><summary>Address map and instruction set</summary>" +
           table(["Bytes", "Mode", "Peripheral"], Soc.registers) +
           "<p>Separate instruction ROM. Use x0 through x31, ADDI, ADD, SUB, XOR, OR, AND, LW, SW, BEQ, BNE and EBREAK. Use labels for branches. Misaligned or unmapped accesses halt with a trap. EBREAK ends the test. This educational core has no OS, interrupts or external sensor drivers.</p></details></div>" +
-          '<div class="mlSplit"><div class="card pad advStack"><div class="between"><h2>Assembly editor</h2><button id="scRestore">Restore generated code</button></div><textarea id="scCode" aria-label="Assembly editor" spellcheck="false" rows="18" maxlength="8192"></textarea><div class="row"><button class="dark" id="scRun">Assemble &amp; simulate</button><button hidden id="scStop">Stop</button><button id="scAll">Run all vectors</button></div></div>' +
+          '<div class="mlSplit"><div class="card pad advStack"><div class="between"><h2>Assembly editor</h2><button id="scRestore">Restore generated code</button></div><textarea id="scCode" aria-label="Assembly editor" spellcheck="false" rows="18" maxlength="8192"></textarea><div class="row"><button class="dark" id="scRun">Assemble &amp; simulate</button><button hidden id="scStop">Stop</button><button id="scAll">Run all vectors</button><button id="scCompare">Compare accelerators</button></div></div>' +
           '<div class="card pad advStack"><label>Boot vector<select id="scVector">' +
           Array.from(
             { length: first.count },
@@ -108,6 +108,7 @@ const SocUI = (() => {
             $("scRestore"),
             $("scRun"),
             $("scAll"),
+            $("scCompare"),
             $("scMap"),
           ])
             if (x) x.disabled = b;
@@ -149,7 +150,7 @@ const SocUI = (() => {
           "Generated " +
           initial.listing.length +
           " instructions. Simulation checks inputs, completion, RAM writes, scores and GPIO.";
-        async function run(all) {
+        async function run(all, compare = false) {
           reset();
           lock(true);
           const id = epoch;
@@ -199,6 +200,40 @@ const SocUI = (() => {
               if (!t.ok) break;
               passed++;
             }
+            const audit = Evidence.audit(p, trace);
+            const comparisons = [];
+            if (compare) {
+              for (const choice of design.eligible.slice(0, 8)) {
+                summary.textContent =
+                  "Comparing accelerator " +
+                  (comparisons.length + 1) +
+                  " of " +
+                  Math.min(8, design.eligible.length);
+                const trial = Soc.make(design, choice, start, code.value);
+                const result = await iv.run(
+                  RTL.options(
+                    { ...trial.files, "tb.sv": trial.bench },
+                    "tb",
+                    false,
+                  ),
+                );
+                if (id !== epoch) return;
+                const t = Soc.verify(trial, RTL.analyze(result)),
+                  review = Evidence.audit(trial, t);
+                comparisons.push({
+                  name:
+                    choice.lanes +
+                    (choice.lanes === 1 ? " lane · " : " lanes · ") +
+                    (choice.pipe ? "registered" : "direct"),
+                  cycles: t.cycles,
+                  wait: review.wait,
+                  ok: t.ok && !review.notes.length,
+                });
+              }
+            }
+            const fastest = comparisons
+              .filter((c) => c.ok)
+              .sort((a, b) => a.cycles - b.cycles)[0];
             const show = trace.events,
               fail = trace.trap
                 ? "CPU trap"
@@ -239,6 +274,47 @@ const SocUI = (() => {
               '</div><p id="scMapped">Export includes firmware, selected input, weights, testbench and trace. Target synthesis checks resources only. Pin assignment and timing are outside this preview.</p>' +
               (!trace.ok
                 ? "<pre>" + esc(trace.log.slice(-1400)) + "</pre>"
+                : "") +
+              `<div class="evStrip"><b>RV32 → accelerator review</b><p>${audit.wait === null ? "No complete launch and ready interval." : "Launch at cycle " + audit.launch + " · completion observed at " + audit.ready + " · " + audit.wait + " cycles in between. " + (audit.other === null ? "" : "Remaining system cycles · " + audit.other)}</p>${
+                audit.notes.length
+                  ? audit.notes
+                      .slice(0, 8)
+                      .map(
+                        (n) =>
+                          "<p>" +
+                          (n.line ? "Assembly line " + n.line + " · " : "") +
+                          esc(n.text) +
+                          "</p>",
+                      )
+                      .join("")
+                  : "The observed input writes, start, completion, scores and GPIO agree with the expected transaction sequence."
+              }</div>` +
+              (comparisons.length
+                ? `<h2>Same firmware · same vector</h2>${table(
+                    [
+                      "MAC configuration",
+                      "Total cycles",
+                      "Launch to ready",
+                      "Review",
+                    ],
+                    comparisons.map((c) => [
+                      c.name,
+                      c.cycles ?? "—",
+                      c.wait ?? "—",
+                      c.ok ? "Pass" : "Investigate",
+                    ]),
+                  )}<p>${
+                    fastest
+                      ? "Lowest passing cycle count · " +
+                        comparisons
+                          .filter((c) => c.ok && c.cycles === fastest.cycles)
+                          .map((c) => c.name)
+                          .join(" and ") +
+                        " (" +
+                        fastest.cycles +
+                        ")"
+                      : "No candidate passed all checks."
+                  } ${comparisons.length === 1 ? "Relax lane or pipeline constraints to compare more designs." : ""} Clock frequency and physical timing are unmeasured.</p>`
                 : "") +
               '<h2>Bus trace</h2><p>Successful polling reads are shown once ready. Waiting polls are omitted.</p><div class="scTrace">' +
               table(
@@ -332,6 +408,7 @@ const SocUI = (() => {
         }
         $("scRun").onclick = () => run(false);
         $("scAll").onclick = () => run(true);
+        $("scCompare").onclick = () => run(false, true);
       } catch (e) {
         status.textContent = e.message;
       }

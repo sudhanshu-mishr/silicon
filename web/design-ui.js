@@ -207,7 +207,7 @@ const DesignUI = (() => {
   function decision() {
     if (localization) {
       const l = localization;
-      return `<h2>Failure at cycle ${esc(l.fail.cycle)}</h2><p>${esc(l.fail.signal)} expected ${esc(l.fail.expected)}, got ${esc(l.fail.actual)}. ${l.tried} trial edits across source files. ${l.matches.length} passed all ${l.checks} recorded checks.</p>${l.matches.map((m) => `<button data-file="${m.file}" data-line="${m.line}">${m.file}:${m.line} · ${esc(m.op)} → ${esc(m.to)}</button>`).join("")}<p>Inspect matching lines and edit manually. A passing trial only explains the observed tests. The original files are unchanged.</p>`;
+      return `<h2>Failure at cycle ${esc(l.fail.cycle)}</h2><p>${esc(l.fail.signal)} expected ${esc(l.fail.expected)}, got ${esc(l.fail.actual)}. ${l.tried} single edits and ${l.pairCount} cross-file pairs tested. ${l.matches.length + l.joint.length} candidates passed all ${l.checks} recorded checks.</p>${l.matches.map((m) => `<button data-file="${m.file}" data-line="${m.line}">${m.file}:${m.line} · ${esc(m.op)} → ${esc(m.to)}</button>`).join("")}${l.joint.map((pair, i) => `<p>Joint candidate ${i + 1}</p>` + pair.map((m) => `<button data-file="${m.file}" data-line="${m.line}">${m.file}:${m.line} · ${esc(m.op)} → ${esc(m.to)}</button>`).join(" + ")).join("")}<p>Inspect matching lines and edit manually. A passing trial only explains the observed tests. The original files are unchanged.</p>`;
     }
     if (!result)
       return `<div class="diIntro"><svg viewBox="0 0 300 108" aria-hidden="true">${[0, 1, 2].map((k) => `<g transform="translate(${5 + k * 102} 3)"><rect width="84" height="82" rx="12" fill="${["#e4edf5", "#dbf3e7", "#eeeaff"][k]}"/><g stroke="#345367" stroke-width="1.6" fill="white">${diagram(k)}</g><text x="42" y="99" text-anchor="middle" fill="#455873" font-size="12">${Forge.shapes[k]}</text></g>`).join("")}</svg><h2>Compare three architectures</h2><p>Build to check equivalence, measure generic logic and select tests against injected faults. Build replaces the editor files on success.</p></div>`;
@@ -462,6 +462,7 @@ const DesignUI = (() => {
       tab = 0;
       answer =
         localization.matches.length +
+        localization.joint.length +
         " possible edits passed the original check sequence. Add independent tests before accepting a change.";
     } else if (/module|depend|file|graph/i.test(q)) {
       tab = 2;
@@ -569,10 +570,10 @@ const DesignUI = (() => {
   function open() {
     if (sequential) return ClockUI.open();
     $("workspace").innerHTML =
-      `<div id="di"><div class="between"><div><div class="kicker">SILICON AI &nbsp; / &nbsp; 3.0</div><h1>Design Intelligence</h1></div><div class="row"><button id="diClock" class="dark">Sequential RTL →</button><input hidden type="file" multiple id="diUpload" accept=".v,.sv,.vh,.svh,.hex,.mem,.dat"><button id="diImport">Import RTL</button><button id="diZip">${icon("down")} Export kit</button></div></div>
+      `<div id="di"><div class="between"><div><div class="kicker">SILICON AI &nbsp; / &nbsp; 3.1</div><h1>Design Intelligence</h1></div><div class="row"><button id="diClock" class="dark">Sequential RTL →</button><input hidden type="file" multiple id="diUpload" accept=".v,.sv,.vh,.svh,.hex,.mem,.dat"><button id="diImport">Import RTL</button><button id="diZip">${icon("down")} Export kit</button></div></div>
  <div class="diCard diBrief"><div class="between"><label for="diText">Hardware brief</label><div id="diSamples">${["Sensor max", "Low power", "XOR budget"].map((v, i) => `<button data-i="${i}">${v}</button>`).join("")}</div></div>
  <form id="diForm"><textarea id="diText" required maxlength="350" rows="1"></textarea><button class="dark">Build & verify →</button></form><div id="diSpec"></div><details><summary>FPGA calibration &amp; feedback</summary><div class="ckControls"><label>Board profile<input id="diProfile" maxlength="32"></label><label>Build mode<select id="diCal"><option value="">Automatic</option>${Forge.shapes.map((s) => `<option>${s}</option>`).join("")}</select></label></div><p>Enable memory under Sequential RTL. Build each layout manually, program the exported kit, then run Board → Connect USB and save the result. Automatic builds exclude failed replays for this profile. Low switching uses measured nJ/op only if every eligible layout has a reading. Use a separate profile for each board and workload.</p></details></div>
- <div class="diGrid"><div class="diEditor"><div id="diFiles"></div><div class="diSource"><div id="diLines" aria-hidden="true"></div><textarea id="diCode" wrap="off" spellcheck="false" aria-label="RTL source"></textarea></div><div class="diFoot"><label>Top <input id="diTop" size="8"></label><button id="diSim">▷ Simulate</button><button id="diFind" title="Test up to 24 operator edits against the current testbench">Locate fault</button><button id="diWave">My RTL ↗</button></div><pre id="diLog"></pre></div>
+ <div class="diGrid"><div class="diEditor"><div id="diFiles"></div><div class="diSource"><div id="diLines" aria-hidden="true"></div><textarea id="diCode" wrap="off" spellcheck="false" aria-label="RTL source"></textarea></div><div class="diFoot"><label>Top <input id="diTop" size="8"></label><button id="diSim">▷ Simulate</button><button id="diFind" title="Test up to 24 single edits and 36 cross-file pairs against the current testbench">Locate fault</button><button id="diWave">My RTL ↗</button></div><pre id="diLog"></pre></div>
  <div class="diCard"><div id="diTabs">${tabs.map((v) => "<button>" + v + "</button>").join("")}</div><div id="diPanel"></div></div></div>
  <div class="diState"><span id="diStatus" role="status"></span><button hidden id="diCancel">Cancel</button></div>
  <div class="diCard diHelp"><div class="between"><strong>${icon("engine")} Engineering assistant</strong><div id="diHints"><button>Why this layout?</button><button>Lower power?</button><button>Escaped faults?</button></div></div><div id="diReply" aria-live="polite"></div><form id="diAsk"><input aria-label="Engineering question" id="diQ" placeholder="Ask about area, tests, modules or board results…" maxlength="300"><button>Ask</button></form></div></div>`;
@@ -715,6 +716,9 @@ const DesignUI = (() => {
     open,
     stop,
     restore,
+    learn: () => {
+      sequential = true;
+    },
     architecture: () => {
       sequential = false;
       open();

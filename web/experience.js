@@ -1,4 +1,5 @@
 const Experience = (() => {
+  const B = typeof module === "undefined" ? Evidence : require("./evidence");
   const browser = typeof module === "undefined";
   const C = browser ? Clocked : require("./clocked"),
     R = browser ? RTL : require("./rtl-core"),
@@ -134,6 +135,25 @@ const Experience = (() => {
         to: "count <= count + 1;\n    end else",
       };
   }
+  function warnings(spec, files, cases) {
+    const matches = [];
+    C.files.forEach((file, id) => {
+      const v = rule(spec, id, files[file]);
+      if (!v) return;
+      const saved = cases.filter(
+        (c) => c.label === id && c.category === v.category,
+      );
+      if (saved.length)
+        matches.push({
+          file,
+          line: files[file].slice(0, files[file].indexOf(v.from)).split("\n")
+            .length,
+          count: saved.length,
+          reason: reasons[v.category],
+        });
+    });
+    return matches;
+  }
   async function diagnose(
     iv,
     spec,
@@ -141,16 +161,27 @@ const Experience = (() => {
     base,
     cases = [],
     progress = () => {},
+    history = [],
   ) {
     const golden = C.generate(spec),
       rows = C.vectors(spec, 17, 48),
       extra = C.vectors(spec, 991, 96);
     const files = Object.fromEntries(C.files.map((f) => [f, input[f]]));
-    progress("Replaying four signal boundaries…");
+    const suites = B.regressions(spec, history);
+    async function replay(src) {
+      const records = [];
+      for (const { r, rows: stim } of suites) {
+        const trial = await simulate(iv, src, stim);
+        records.push({ r, checks: trial.checks.length, fail: trial.bad[0] });
+      }
+      return records;
+    }
+    progress("Replaying saved regressions and signal boundaries…");
     const first = await simulate(iv, files, rows);
     const { model, ...learning } = adapt(base, cases);
     const out = {
       spec,
+      regressions: await replay(files),
       learning,
       contract: C.describe(spec),
       fail: first.bad[0],
@@ -161,7 +192,11 @@ const Experience = (() => {
     if (!first.bad.length) {
       const next = await simulate(iv, files, extra);
       out.checks += next.checks.length;
-      if (!next.bad.length) return { ...out, verified: true };
+      if (!next.bad.length) {
+        const regression = out.regressions.find((r) => r.fail);
+        if (regression) return { ...out, regressionFailure: regression.fail };
+        return { ...out, verified: true };
+      }
       out.fail = next.bad[0];
       failure = next;
     }
@@ -171,6 +206,17 @@ const Experience = (() => {
     out.boundaries = C.signals.map(
       (s) => failure.bad.find((c) => c.signal === s) || null,
     );
+    const seed = first.bad.length ? 17 : 991;
+    const changed = out.ranked
+      .map((r) => r.id)
+      .filter((i) => files[C.files[i]] !== golden[C.files[i]]);
+    async function verify(patched) {
+      const a = await simulate(iv, patched, rows);
+      if (a.bad.length) return false;
+      const b = await simulate(iv, patched, extra);
+      if (b.bad.length) return false;
+      return !(await replay(patched)).some((r) => r.fail);
+    }
     for (const { id } of out.ranked) {
       const f = C.files[id];
       if (files[f] === golden[f]) continue;
@@ -193,9 +239,7 @@ const Experience = (() => {
             f,
         );
         const patched = { ...files, [f]: trial.text };
-        const a = await simulate(iv, patched, rows);
-        const b = a.bad.length ? null : await simulate(iv, patched, extra);
-        const ok = !!b && !b.bad.length;
+        const ok = await verify(patched);
         out.attempts.push({ file: f, ok, reused: trial.reuse });
         if (!ok) continue;
         const lines = files[f].split("\n"),
@@ -218,6 +262,7 @@ const Experience = (() => {
         };
         return {
           ...out,
+          recipe: B.recipe(spec, out.fail, seed, [id]),
           repair: {
             file: f,
             line: line + 1,
@@ -231,6 +276,31 @@ const Experience = (() => {
         };
       }
     }
+    // Every changed module was already tested alone. Joint success requires both edits.
+    for (let i = 0; i < changed.length; i++)
+      for (const j of changed.slice(i + 1)) {
+        const ids = [changed[i], j],
+          names = ids.map((k) => C.files[k]);
+        progress("Checking joint repair · " + names.join(" + "));
+        const replacements = Object.fromEntries(
+          names.map((f) => [f, golden[f]]),
+        );
+        const ok = await verify({ ...files, ...replacements });
+        out.attempts.push({ file: names.join(" + "), ok });
+        if (ok)
+          return {
+            ...out,
+            recipe: B.recipe(spec, out.fail, seed, ids),
+            pair: {
+              names,
+              replacements,
+              causes: ids.map((k) => {
+                const change = rule(spec, k, files[C.files[k]]);
+                return change ? reasons[change.category] : C.why[k];
+              }),
+            },
+          };
+      }
     return out;
   }
   function valid(r) {
@@ -303,8 +373,24 @@ const Experience = (() => {
         if (edits.length >= 24) break;
       }
     }
-    const matches = [];
+    const matches = [],
+      joint = [];
     const candidates = edits.slice(0, 24);
+    const patched = (e) =>
+      files[e.file].slice(0, e.at) +
+      e.to +
+      files[e.file].slice(e.at + e.op.length);
+    function passes(t) {
+      return (
+        t.status === "Passed" &&
+        t.checks.length === before.checks.length &&
+        t.checks.every((c, k) =>
+          ["signal", "cycle", "time", "expected"].every(
+            (a) => c[a] === before.checks[k][a],
+          ),
+        )
+      );
+    }
     for (const [i, e] of candidates.entries()) {
       progress(
         "Testing operator " +
@@ -314,30 +400,40 @@ const Experience = (() => {
           " · " +
           e.file,
       );
-      const src = files[e.file],
-        test = await run({
-          ...files,
-          [e.file]: src.slice(0, e.at) + e.to + src.slice(e.at + e.op.length),
-        });
-      if (
-        test.status === "Passed" &&
-        test.checks.length === before.checks.length &&
-        test.checks.every((c, k) =>
-          ["signal", "cycle", "time", "expected"].every(
-            (a) => c[a] === before.checks[k][a],
-          ),
-        )
-      )
+      if (passes(await run({ ...files, [e.file]: patched(e) })))
         matches.push(e);
+    }
+    let pairCount = 0;
+    if (!matches.length) {
+      outer: for (let i = 0; i < candidates.length; i++)
+        for (const b of candidates.slice(i + 1)) {
+          const a = candidates[i];
+          if (a.file === b.file) continue;
+          if (pairCount >= 36) break outer;
+          progress("Checking cross-file pair " + ++pairCount);
+          if (
+            passes(
+              await run({
+                ...files,
+                [a.file]: patched(a),
+                [b.file]: patched(b),
+              }),
+            )
+          )
+            joint.push([a, b]);
+        }
     }
     return {
       fail: before.bad[0],
       checks: before.checks.length,
       tried: candidates.length,
+      pairCount,
+      joint,
       matches,
     };
   }
   return {
+    warnings,
     reasons,
     localize,
     encode,

@@ -10,6 +10,7 @@ importScripts(
   "circuits.js",
   "graph.js",
   "clocked.js",
+  "evidence.js",
   "experience.js",
 );
 const yosysFetch = self.fetch;
@@ -34,6 +35,7 @@ onmessage = async ({ data }) => {
           base,
           cases,
           progress,
+          data.clocked.history,
         ),
       });
       return;

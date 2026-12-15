@@ -237,22 +237,24 @@ endmodule
       };
     });
   }
-  function bench(rows) {
+  function bench(rows, strict = false) {
     return `module tb;
   reg clk,reset,start,tick;
   reg [15:0] data;
   wire [23:0] y;
   system_top dut(clk,reset,start,tick,data,y);
-  integer i;
+  integer i, errors;
   task step(input rst,s,t,input [15:0] d,input en,input [23:0] exp);
     begin
       reset=rst; start=s; tick=t; data=d; #5; clk=1; #1;
 ${signals.map((v, j) => `      $display("CHECK %0d %0d ${v} %0d %0d",i,$time,${j ? "exp" : "en"},dut.${v});`).join("\n")}
+${strict ? "      if (dut.enable !== en || dut.state !== exp || dut.decoded !== exp || y !== exp) errors=errors+1;" : ""}
       #4; clk=0; i=i+1;
     end
   endtask
-  initial begin clk=0; i=0;
+  initial begin clk=0; i=0; errors=0;
 ${rows.map((r) => `    step(${r.reset},${r.start},${r.tick},${r.data},${r.expected[0]},${r.expected[1]});`).join("\n")}
+${strict ? '    if (errors) $fatal(1,"Regression failed on %0d cycles", errors);' : ""}
     $finish;
   end
 endmodule
