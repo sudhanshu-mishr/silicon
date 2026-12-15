@@ -60,33 +60,37 @@ const FailureUI = (() => {
       (n) => n.toString(16).padStart(2, "0"),
     ).join("");
   }
+  async function corpus() {
+    if (!db) {
+      [manifest, proof, history, bench] = await Promise.all(
+        [
+          "failure-data.json",
+          "synthetic-proof.json",
+          "history.json",
+          "benchmarks.json",
+        ].map((k) => load(k)),
+      );
+      const parts = await Promise.all(
+        Array.from({ length: manifest.chunks }, (_, i) =>
+          load("failure-" + i + ".txt", true),
+        ),
+      );
+      const bytes = Uint8Array.from(atob(parts.join("")), (c) =>
+        c.charCodeAt(0),
+      );
+      if ((await sha(bytes)) !== manifest.sha256)
+        throw Error("Dataset checksum mismatch. Reload the site.");
+      db = JSON.parse(fflate.strFromU8(fflate.gunzipSync(bytes)));
+    }
+    return db;
+  }
   async function open() {
     const id = ++session;
     $("workspace").innerHTML =
       `<div id="fa"><div class="between"><div><div class="faTag">SILICON INTELLIGENCE &nbsp; / &nbsp; v3.4</div><h1>Failure Atlas</h1></div><span class="faBadge">● &nbsp; Browser only</span></div>
 <div id="faTabs"></div><div role="status" id="faMsg">Checking dataset integrity…</div><div id="faPage"></div></div>`;
     try {
-      if (!db) {
-        [manifest, proof, history, bench] = await Promise.all(
-          [
-            "failure-data.json",
-            "synthetic-proof.json",
-            "history.json",
-            "benchmarks.json",
-          ].map((k) => load(k)),
-        );
-        const parts = await Promise.all(
-          Array.from({ length: manifest.chunks }, (_, i) =>
-            load("failure-" + i + ".txt", true),
-          ),
-        );
-        const bytes = Uint8Array.from(atob(parts.join("")), (c) =>
-          c.charCodeAt(0),
-        );
-        if ((await sha(bytes)) !== manifest.sha256)
-          throw Error("Dataset checksum mismatch. Reload the site.");
-        db = JSON.parse(fflate.strFromU8(fflate.gunzipSync(bytes)));
-      }
+      await corpus();
       if (id === session) draw();
     } catch (e) {
       if (id === session) notify(e.message);
@@ -252,7 +256,7 @@ const FailureUI = (() => {
         .join("")}"/>
 <path id="faPointer" stroke="#ffa774" stroke-width="2" d="M68 0V122"/></svg>
 <input type="range" id="faCycle" aria-label="Inspect cycle" min="0" max="383" value="${f.bad[0]}"><div id="faRead"></div></div>
-<div class="faActions"><button id="faReplay" class="faMain">Replay both revisions</button><button id="faJump">Next mismatch</button><button id="faZip">Case ZIP ↓</button></div>
+<div class="faActions"><button id="faReplay" class="faMain">Replay both revisions</button><button id="faDiagnose">Diagnose this fault</button><button id="faJump">Next mismatch</button><button id="faZip">Case ZIP ↓</button></div>
 <details><summary>How to read the fingerprint</summary><p>Green pixels mark different bits. Orange marks the inspected cycle. Each six-digit hex word packs uio_oe, enabled uio_out and uo_out from left to right. The module and line are the known injection site. A hierarchy path is shown for navigation.</p></details>`;
     $f("Mut").value = mut;
     $f("Mut").onchange = (e) => {
@@ -282,6 +286,11 @@ const FailureUI = (() => {
       read();
     };
     $f("Replay").onclick = () => job({ p, probe: db.probe, m });
+    $f("Diagnose").onclick = () => {
+      DiagnosisUI.select(chosen, mut);
+      view = "diagnose";
+      draw();
+    };
     $f("Zip").onclick = () => {
       const files = {
         LICENSE: db.license,
@@ -421,5 +430,5 @@ ${r ? `<p>First mismatch #${r.first} · Expected 0x${r.expected}, saw 0x${r.obse
         save(r.csv, "synthetic-controls.csv"),
       );
   }
-  return { open, stop };
+  return { open, stop, corpus, zip };
 })();

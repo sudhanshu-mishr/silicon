@@ -16,6 +16,7 @@ initial begin
   $display("CHECK %0d %0d sum %0d %0d",i,$time,(a+b)&15,sum);
   $display("CHECK %0d %0d bits %0d %0d",i,$time,a^b,bits);
  end
+ $display("COMPLETE 512");
  $finish;
 end
 endmodule`,
@@ -726,7 +727,7 @@ endmodule`,
  <div id="rtlTrace"></div>
  <details class="card pad"><summary>How to run your own testbench</summary><p>Drop your design and testbench together or add them one at a time. The first upload replaces the example. Use flat filenames with .v, .sv, .vh, .svh, .mem, .hex or .dat extensions. Files compile in selection order. Limit 32 files and 1 MiB. Save edits before refreshing.</p>
  <p>Choose the testbench module as top. Use $finish within 8 seconds of real time. Auto VCD inserts a dump block into a temporary copy of the selected module when no dump commands are detected. The viewer shows up to 32 of the first 256 unique signals. VCD ticks may differ from $time units.</p>
- <p>For a self-checking bench, use $fatal on a mismatch and print PASS alone after all assertions pass. For individual comparisons, print decimal values like this.</p><code>$display("CHECK %0d %0d sum %0d %0d", i, $time, expected, sum);</code><p>Passing covers only the checks executed. Icarus supports a subset of SystemVerilog. UVM and full SVA are outside this preview. Other studio pages use separate examples.</p>
+ <p>For a self-checking bench, use $fatal on a mismatch and print PASS alone after all assertions pass. For individual comparisons, print decimal values like this.</p><code>$display("CHECK %0d %0d sum %0d %0d", i, $time, expected, sum);</code><p>For RTL Intelligence, print COMPLETE followed by the number of checks on a separate line after the last check. Passing covers only the checks executed. Icarus supports a subset of SystemVerilog. UVM and full SVA are outside this preview. Other studio pages use separate examples.</p>
  <p>Icarus Verilog 12 · <a href="icarus/COPYING">GPL</a> · <a href="icarus/NOTICE">Notices</a> · <a href="https://github.com/aimarket/iverilog-wasm">WASM build</a> · <a href="https://github.com/steveicarus/iverilog/tree/v12_0">Source</a></p></details></div>`;
     if (backup) {
       const restore = document.createElement("button");
@@ -763,6 +764,7 @@ endmodule`,
         toolsPanel();
       };
     }
+    $("graphFromRTL").onclick = () => { DiagnosisUI.select("my"); view = "diagnose"; draw(); };
     $("scanFromRTL").onclick = ScoutUI.fromRTL;
     $("eqFromRTL").onclick = CompareRTL.importRTL;
     $("twoFaults").onclick = () => {

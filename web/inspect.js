@@ -81,6 +81,8 @@ const Inspect = (() => {
             (x) => words(x[1]),
           );
           defs.push({
+            rhsStart: start + idx + a[0].length - a[2].length - 1,
+            clocked: a[0].slice(0,a[0].length-a[2].length-1).includes("<="),
             lhs: a[1],
             rhs: a[2],
             inputs: [...controls, ...words(a[2])],

@@ -25,6 +25,7 @@ module tb;
                i, $time, expected, sum);
       #5;
     end
+    $display("COMPLETE 16");
     $finish;
   end
 endmodule

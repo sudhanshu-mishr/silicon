@@ -1,5 +1,9 @@
 # Silicon AI · Hardware workbench
 
+## RTL Intelligence · v3.5
+
+Open **RTL Intelligence** or `#diagnose` and choose **Diagnose & repair**. Trace failed checks across modules, compare ranked lines with Icarus-tested edits and optionally remember a passing repair on this device. Upload Verilog or SystemVerilog with separate self-checking benches. The model and simulator run in the browser with no external AI API. See [testbench format, limits and held-out results](docs/diagnosis.md).
+
 ## Failure Atlas · v3.4
 
 Open **Failure Atlas** or `#atlas`. Search 118 open RTL projects, inspect a bit-level fingerprint and replay both source revisions on this device. **Model scores** trains four local classifiers with project-separated evaluation. **Historical fixes** replays four upstream regressions. **Synthetic cases** offers 100,000 simulator-checked pipeline variants.

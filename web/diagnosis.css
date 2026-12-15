@@ -1,0 +1,147 @@
+#dg {
+  max-width: 1180px;
+  margin: auto;
+  color: #18243b;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#dg header,
+#dg .dgRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#dg header {
+  justify-content: space-between;
+}
+#dg h1 {
+  font-size: clamp(25px, 3vw, 35px);
+  letter-spacing: -1px;
+  margin: 4px 0;
+}
+#dg h2 {
+  font-size: 19px;
+  letter-spacing: -0.4px;
+  margin: 8px 0;
+}
+#dg p,
+#dg small,
+#dgStatus {
+  color: #51627b;
+  font-size: 14px;
+}
+#dg section,
+#dgModel {
+  border: 1px solid #dbe2ed;
+  border-radius: 15px;
+  padding: clamp(14px, 2vw, 24px);
+  background: white;
+  margin: 14px 0;
+  min-width: 0;
+}
+#dg fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 0 0 16px;
+}
+#dg label {
+  display: grid;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 13px;
+  min-width: 0;
+}
+#dg select,
+#dg input,
+#dg button {
+  background: white;
+  border-radius: 9px;
+  border: 1px solid #ccd5e6;
+  min-height: 40px;
+  font: inherit;
+  font-size: 14px;
+  color: #18243b;
+  padding: 8px 12px;
+  max-width: 100%;
+  min-width: 0;
+}
+#dgInput {
+  min-width: 0;
+  max-width: 100%;
+}
+#dg button,
+#dg summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+#dg button:hover {
+  border-color: #593dc5;
+  color: #5437bd;
+}
+#dg .dgPrimary {
+  background: #5439c2;
+  color: white;
+  border-color: #5439c2;
+}
+#dg .dgPrimary:hover {
+  background: #432da5;
+  color: white;
+}
+#dg button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#dg details {
+  border-top: 1px solid #e5e9f1;
+  margin-top: 12px;
+  padding: 12px 0 0;
+}
+#dg summary {
+  font-size: 14px;
+}
+#dg summary:hover {
+  color: #5439c2;
+}
+#dg code,
+#dg pre {
+  font: 13px/1.65 var(--mono);
+  white-space: pre-wrap;
+}
+#dg pre {
+  background: #f5f7fc;
+  padding: 12px;
+}
+#dg .dgDiff code {
+  display: block;
+  padding: 9px;
+  background: #fff0f1;
+  color: #943246;
+}
+#dg .dgDiff code + code {
+  background: #e1f9ed;
+  color: #106345;
+}
+#dg .dgGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+#dg .dgGrid > section {
+  margin: 0;
+}
+#dg .dgList {
+  max-height: 380px;
+  overflow: auto;
+  margin-bottom: 10px;
+}
+@media (max-width: 800px) {
+  #dg .dgGrid {
+    grid-template-columns: 1fr;
+  }
+  #dgInput,
+  #dg label {
+    width: 100%;
+  }
+}
