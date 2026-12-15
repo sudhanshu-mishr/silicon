@@ -6,6 +6,7 @@ const Design = (() => {
     S = browser ? SynthCore : require("./synthesis-core"),
     I = browser ? Inspect : require("./inspect"),
     R = browser ? RTL : require("./rtl-core");
+  const P = browser ? Probe : require("./probe");
   const goals = {
     balanced: "Balanced",
     levels: "Short path",
@@ -131,10 +132,24 @@ endmodule
     }));
   }
   function pick(rows, brief) {
-    return F.rank(
-      rows.filter((r) => !brief.cap || r.cells <= brief.cap),
-      brief.goal,
-    )[0];
+    const ok = rows.filter(
+      (r) =>
+        r.proved &&
+        (!brief.cap || r.cells <= brief.cap) &&
+        (!r.measurement || r.measurement.matched === r.measurement.total),
+    );
+    if (
+      brief.goal === "activity" &&
+      ok.length &&
+      ok.every((r) => r.measurement?.energy > 0)
+    ) {
+      const min = Math.min(...ok.map((r) => r.measurement.energy));
+      return F.rank(
+        ok.filter((r) => r.measurement.energy === min),
+        brief.goal,
+      )[0];
+    }
+    return F.rank(ok, brief.goal)[0];
   }
   function replay(d, tests) {
     const w = d.spec.n * d.spec.bits;
@@ -155,7 +170,14 @@ ${tests
 endmodule
 `;
   }
-  async function build(run, iv, brief, model, progress = () => {}) {
+  async function build(
+    run,
+    iv,
+    brief,
+    model,
+    progress = () => {},
+    feedback = {},
+  ) {
     const rows = [];
     for (const shape of F.shapes) {
       progress("Proving and synthesizing " + shape + "…");
@@ -178,10 +200,44 @@ endmodule
           activity: F.trace(d).activity,
         });
       }
+      row.id = P.identity({ files: src });
+      row.measurement = feedback.boards?.find(
+        (m) => m.id === row.id && m.profile === feedback.profile,
+      );
       rows.push(row);
     }
-    const best = pick(rows, brief);
-    if (!best) return { brief, rows };
+    const winner = pick(rows, brief);
+    const best = feedback.calibrate
+      ? rows.find(
+          (r) =>
+            r.proved &&
+            r.shape === feedback.calibrate &&
+            (!brief.cap || r.cells <= brief.cap),
+        )
+      : winner;
+    const eligible = rows.filter(
+      (r) =>
+        r.proved &&
+        (!brief.cap || r.cells <= brief.cap) &&
+        (!r.measurement || r.measurement.matched === r.measurement.total),
+    );
+    const basis = feedback.calibrate
+      ? "Manual calibration build"
+      : brief.goal === "activity" &&
+          eligible.length &&
+          eligible.every((r) => r.measurement?.energy > 0)
+        ? "Measured energy per operation"
+        : "Generic synthesis and switching estimates";
+    const review = {
+      basis,
+      profile: feedback.profile,
+      excluded: rows
+        .filter(
+          (r) => r.measurement && r.measurement.matched !== r.measurement.total,
+        )
+        .map((r) => r.shape),
+    };
+    if (!best) return { brief, rows, review };
     const d = F.make(brief.spec, best.shape),
       src = files(d);
     progress("Simulating single-operator faults…");
@@ -223,6 +279,7 @@ endmodule
       brief,
       rows,
       best,
+      review,
       suite,
       diagnosis: { ids, signatures },
       files: src,

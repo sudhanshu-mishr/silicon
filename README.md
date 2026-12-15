@@ -1,5 +1,30 @@
 # Silicon AI · Hardware workbench
 
+## Design Intelligence · v3.0 preview
+
+Open **Design IDE → Sequential RTL** or `#learn`. Choose FIFO, depth 4 and **Reset fault**, then **Generate & verify**. Inspect the failing cycle, signal path, source change and review. Choose **Enable & save repair** if you want this observation remembered. Generate the same fault with depth 8. A matching saved rule is tried before whole-module replacement and must pass both simulations on the new design. **Apply edit** keeps unrelated lines. **Apply module** replaces the entire indicated file with the generated version. Undo restores the previous source. Export a kit for the RTL, combined testbench and JSON review.
+
+### Scope and evidence
+
+- The single-clock generators implement a FIFO (2–16 entries), timeout handshake FSM, 8N1 UART TX and RX with external bit timing, and a stallable valid/data delay pipeline (2–16 stages). FIFO and pipeline widths are 4, 8 or 16 bits. The review explains the interface, synchronous reset, data packing, latency and tradeoffs. UART RX assumes synchronized samples at bit centers. Check physical timing and integration separately.
+- A JavaScript reference drives expected values for 48 discovery cycles and 96 regression cycles with a different seed. Icarus checks enable, state, decoded data and the output. All 576 comparisons must pass for a repair to be eligible. The checks cover finite traces. A wrong or incomplete specification can still produce passing tests.
+- The graph ranker consumes four nodes on a fixed directed path. Each node receives local, predecessor and successor mismatch statistics. One shared hidden layer produces relative scores for the order of repair trials. Only changed modules are tried. The system can reuse recognized gate, reset, decode, output shift and FIFO count edits. Unrecognized changes can fall back to restoring a generated module. Two independently broken modules may remain unresolved.
+- For imported projects use **Architecture IDE → Import RTL**, select the testbench top, then **Locate fault**. Use a separate testbench file that prints `CHECK cycle time signal expected actual` lines. Up to 24 single-operator edits are simulated against the same check sequence, preserving the original files. Matches are hypotheses for manual review. This separate search does not train the fixed-graph model.
+
+### Learning and control
+
+Run `node training/experience.cjs` to regenerate the base checkpoint with Icarus WebAssembly. Training uses 60 simulated faults with successful repairs. Validation and test use 20 each. The model ranked the corrected module first on 20 of 20 test examples. These are related synthetic templates with recurring injection types. The score cannot establish accuracy on arbitrary designs or field failures.
+
+Memory starts off. Explicitly saved cases include settings, the failing signal and cycle, a repair category, corrected module index and normalized graph statistics. Each diagnosis starts with the base checkpoint and tries up to ten local training passes on approved examples. Acceptable updates must lower saved-case cross-entropy, preserve validation top-1 accuracy and stay within 0.005 of base validation loss. **Model** shows whether an update qualified. Improvement on saved cases alone does not predict improvement on unseen designs.
+
+Memory uses browser local storage across projects on this origin and retains up to 64 repairs and 64 board records. **Memory → Disable & erase history** removes both and restores base behavior. The memory store excludes source text. Project saves and exported ZIPs separately include RTL and must be managed separately. Browser storage is device-local and can be cleared.
+
+### Physical feedback for architecture search
+
+Enable memory, open **Architecture IDE → FPGA calibration & feedback** and choose a board/workload profile. Manually select each architecture, build, program the exported FPGA kit separately, connect via Web Serial and save the physical replay. The optional nJ per operation value must come from an external measurement under comparable conditions. The app cannot measure watts over the serial bridge. Each new result replaces the previous record for that profile and RTL build ID.
+
+Automatic selection excludes builds with recorded mismatches. The low-switching objective minimizes measured energy only when every eligible build has a reading. Otherwise it uses the switching proxy. Manual calibration can retest an excluded build. The architecture feedback applies to the combinational search. The sequential generator uses its own simulation and learning workflow. Physical ranking logic was tested with fixtures. Physical hardware validation remains outstanding.
+
 ## Design Intelligence · v2.9 preview
 
 Open **Design IDE** or `#ide`. Choose **Sensor max → Build & verify → Board → Try simulated fault**. On this example, changing the first comparator to addition (`s0→sum`) initially matches three fault hypotheses. A follow-up input of `0x1443c47f` isolates one. Click the match to inspect the instance. This exercise uses Icarus outputs and sends nothing to a device.

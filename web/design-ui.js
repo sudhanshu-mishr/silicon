@@ -1,4 +1,8 @@
 const DesignUI = (() => {
+  let sequential = location.hash === "#learn",
+    localization,
+    profile = "bench",
+    calibrate = "";
   const tabs = ["Decision", "Tests", "Graph", "Board"];
   const sample = () => {
     const text = Design.examples[0],
@@ -29,6 +33,7 @@ const DesignUI = (() => {
     board,
     sim;
   function stop() {
+    ClockUI.stop();
     epoch++;
     clearTimeout(timeout);
     worker?.terminate();
@@ -37,9 +42,11 @@ const DesignUI = (() => {
     controller = null;
   }
   function clear() {
-    result = board = sim = null;
+    result = board = sim = localization = null;
   }
   function restore(saved) {
+    ClockUI.restore(saved?.clocked);
+    sequential = !!saved?.sequential;
     stop();
     clear();
     tab = 0;
@@ -198,10 +205,19 @@ const DesignUI = (() => {
     );
   }
   function decision() {
+    if (localization) {
+      const l = localization;
+      return `<h2>Failure at cycle ${esc(l.fail.cycle)}</h2><p>${esc(l.fail.signal)} expected ${esc(l.fail.expected)}, got ${esc(l.fail.actual)}. ${l.tried} trial edits across source files. ${l.matches.length} passed all ${l.checks} recorded checks.</p>${l.matches.map((m) => `<button data-file="${m.file}" data-line="${m.line}">${m.file}:${m.line} · ${esc(m.op)} → ${esc(m.to)}</button>`).join("")}<p>Inspect matching lines and edit manually. A passing trial only explains the observed tests. The original files are unchanged.</p>`;
+    }
     if (!result)
       return `<div class="diIntro"><svg viewBox="0 0 300 108" aria-hidden="true">${[0, 1, 2].map((k) => `<g transform="translate(${5 + k * 102} 3)"><rect width="84" height="82" rx="12" fill="${["#e4edf5", "#dbf3e7", "#eeeaff"][k]}"/><g stroke="#345367" stroke-width="1.6" fill="white">${diagram(k)}</g><text x="42" y="99" text-anchor="middle" fill="#455873" font-size="12">${Forge.shapes[k]}</text></g>`).join("")}</svg><h2>Compare three architectures</h2><p>Build to check equivalence, measure generic logic and select tests against injected faults. Build replaces the editor files on success.</p></div>`;
     const { best, brief, rows, suite } = result;
-    return `<div class="kicker">${esc(brief.spec)} · ${Design.goals[brief.goal]}${brief.cap ? " · ≤ " + brief.cap + " cells" : ""}</div><h2>${best ? best.shape + " selected" : "No qualifying design"}</h2><table><thead><tr><th>Layout</th><th>Cells</th><th>Levels</th><th>Flips</th></tr></thead><tbody>${rows.map((r) => `<tr class="${r.shape === best?.shape ? "diWin" : ""}"><td>${r.shape}</td>${r.proved ? `<td>${r.cells}</td><td>${r.levels}</td><td>${r.activity.toFixed(2)}</td>` : '<td colspan="3">Unproved</td>'}</tr>`).join("")}</tbody></table><p>${rows.filter((r) => r.proved).length}/3 passed SAT equivalence. Flips are average internal bit changes over a 64-vector trace. Levels and flips estimate depth and switching, not timing or watts.</p>${best ? `<button data-tab="1">Review ${suite.tests.length} tests · ${suite.detected}/${suite.total} faults detected →</button>` : "<p>Try relaxing the cell budget. Editor files are unchanged.</p>"}`;
+    return `<div class="kicker">${esc(brief.spec)} · ${Design.goals[brief.goal]}${brief.cap ? " · ≤ " + brief.cap + " cells" : ""}</div><h2>${best ? best.shape + (result.review.basis.startsWith("Manual") ? " · calibration" : " selected") : "No qualifying design"}</h2><table><thead><tr><th>Layout</th><th>Cells</th><th>Levels</th><th>Flips</th></tr></thead><tbody>${rows.map((r) => `<tr class="${r.shape === best?.shape ? "diWin" : ""}"><td>${r.shape}</td>${r.proved ? `<td>${r.cells}</td><td>${r.levels}</td><td>${r.activity.toFixed(2)}</td>` : '<td colspan="3">Unproved</td>'}</tr>`).join("")}</tbody></table><p>${esc(result.review.basis)} · ${esc(result.review.profile || "default")}. ${result.review.excluded.length ? "Physical mismatches on " + esc(result.review.excluded.join(", ")) + ". Excluded from automatic selection." : ""} ${rows
+      .filter((r) => r.measurement?.energy)
+      .map((r) => r.shape + " " + r.measurement.energy + " nJ/op")
+      .join(
+        " · ",
+      )}</p><p>${rows.filter((r) => r.proved).length}/3 passed SAT equivalence. Flips are average internal bit changes over a 64-vector trace. Levels and flips estimate depth and switching, not timing or watts.</p>${best ? `<button data-tab="1">Review ${suite.tests.length} tests · ${suite.detected}/${suite.total} faults detected →</button>` : "<p>Try relaxing the cell budget. Editor files are unchanged.</p>"}`;
   }
   function tests() {
     const { suite: s, model } = result;
@@ -236,6 +252,7 @@ const DesignUI = (() => {
     <p>Use only a matching, programmed board. After an ID check, up to four additional inputs can separate possible faults.</p>
     <label><select id="diFault" aria-label="Simulated operator fault">${result.diagnosis.ids.map((id) => `<option ${board?.mode === "Simulated fault " + id ? "selected" : ""}>${esc(id)}</option>`).join("")}</select></label> <button id="diInject">Try simulated fault</button>
     ${report}
+    ${board?.mode === "Physical board" ? `<p>Profile · ${esc(result.review.profile)}. Enter independently measured energy for this build under the same workload, or leave blank to save match counts only.</p><input type="number" min="0" step="any" placeholder="nJ per operation" id="diEnergy"><button id="diRecord">Save physical result</button>` : ""}
     <details><summary>Board setup &amp; diagnosis</summary><p>${navigator.serial ? "Select your paired USB serial device." : "Web Serial unavailable. Use a supported browser over HTTPS."} Export the kit and program board_top with your pin constraints, 12 MHz clock and UART at 115200 8N1. Simulated faults use saved Icarus outputs. Matches only suggest possible single substitutions.</p></details>`;
   }
   function panel() {
@@ -272,6 +289,27 @@ const DesignUI = (() => {
           panel();
         }),
     );
+    if ($("diRecord"))
+      $("diRecord").onclick = () => {
+        try {
+          if (!Knowledge.current().enabled)
+            throw Error("Enable memory in Sequential RTL → Memory first.");
+          const entry = Knowledge.capture(
+            result,
+            board,
+            result.review.profile,
+            $("diEnergy").value,
+          );
+          Knowledge.change(localStorage, "board", entry);
+          status(
+            "Saved for " +
+              entry.profile +
+              " · rebuild in Automatic mode to use",
+          );
+        } catch (e) {
+          status(e.message);
+        }
+      };
     if ($("diUart")) {
       $("diUart").onclick = () => run({ probe: result });
       $("diPort").onclick = connect;
@@ -325,6 +363,17 @@ const DesignUI = (() => {
   function run(data) {
     if (data.text !== undefined) {
       try {
+        profile = $("diProfile").value.trim();
+        if (!/^[\w.-]{1,32}$/.test(profile))
+          throw Error(
+            "Use a board profile of 1–32 letters, numbers, dots, underscores or hyphens.",
+          );
+        calibrate = $("diCal").value;
+        data.feedback = {
+          profile,
+          calibrate,
+          boards: Knowledge.current().boards,
+        };
         Design.parse(data.text);
       } catch (e) {
         return status(e.message);
@@ -359,6 +408,13 @@ const DesignUI = (() => {
       if (epoch !== id) return;
       if (d.message) return status(d.message);
       if (d.error) return finish(d.error);
+      if (d.localization) {
+        localization = d.localization;
+        tab = 0;
+        finish("Trial edits complete · original files unchanged");
+        panel();
+        return;
+      }
       if (d.result) {
         clear();
         result = d.result;
@@ -402,7 +458,12 @@ const DesignUI = (() => {
     const r = result,
       b = r?.best;
     let answer;
-    if (/module|depend|file|graph/i.test(q)) {
+    if (localization && /why|error|fail|fault/i.test(q)) {
+      tab = 0;
+      answer =
+        localization.matches.length +
+        " possible edits passed the original check sequence. Add independent tests before accepting a change.";
+    } else if (/module|depend|file|graph/i.test(q)) {
       tab = 2;
       answer =
         "Select a module to open its definition. Select an instance to see where it is wired.";
@@ -454,6 +515,11 @@ const DesignUI = (() => {
               ? "balanced"
               : r.brief.goal;
       const p = Design.pick(r.rows, { ...r.brief, goal });
+      if (!p) {
+        $("diReply").textContent =
+          "No automatically eligible layout. Review physical failures and cell limits.";
+        return;
+      }
       tab = 0;
       answer =
         Design.goals[goal] +
@@ -501,14 +567,24 @@ const DesignUI = (() => {
     );
   }
   function open() {
+    if (sequential) return ClockUI.open();
     $("workspace").innerHTML =
-      `<div id="di"><div class="between"><div><div class="kicker">SILICON AI &nbsp; / &nbsp; 2.9</div><h1>Design Intelligence</h1></div><div class="row"><input hidden type="file" multiple id="diUpload" accept=".v,.sv,.vh,.svh,.hex,.mem,.dat"><button id="diImport">Import RTL</button><button id="diZip">${icon("down")} Export kit</button></div></div>
+      `<div id="di"><div class="between"><div><div class="kicker">SILICON AI &nbsp; / &nbsp; 3.0</div><h1>Design Intelligence</h1></div><div class="row"><button id="diClock" class="dark">Sequential RTL →</button><input hidden type="file" multiple id="diUpload" accept=".v,.sv,.vh,.svh,.hex,.mem,.dat"><button id="diImport">Import RTL</button><button id="diZip">${icon("down")} Export kit</button></div></div>
  <div class="diCard diBrief"><div class="between"><label for="diText">Hardware brief</label><div id="diSamples">${["Sensor max", "Low power", "XOR budget"].map((v, i) => `<button data-i="${i}">${v}</button>`).join("")}</div></div>
- <form id="diForm"><textarea id="diText" required maxlength="350" rows="1"></textarea><button class="dark">Build & verify →</button></form><div id="diSpec"></div></div>
- <div class="diGrid"><div class="diEditor"><div id="diFiles"></div><div class="diSource"><div id="diLines" aria-hidden="true"></div><textarea id="diCode" wrap="off" spellcheck="false" aria-label="RTL source"></textarea></div><div class="diFoot"><label>Top <input id="diTop" size="8"></label><button id="diSim">▷ Simulate</button><button id="diWave">My RTL ↗</button></div><pre id="diLog"></pre></div>
+ <form id="diForm"><textarea id="diText" required maxlength="350" rows="1"></textarea><button class="dark">Build & verify →</button></form><div id="diSpec"></div><details><summary>FPGA calibration &amp; feedback</summary><div class="ckControls"><label>Board profile<input id="diProfile" maxlength="32"></label><label>Build mode<select id="diCal"><option value="">Automatic</option>${Forge.shapes.map((s) => `<option>${s}</option>`).join("")}</select></label></div><p>Enable memory under Sequential RTL. Build each layout manually, program the exported kit, then run Board → Connect USB and save the result. Automatic builds exclude failed replays for this profile. Low switching uses measured nJ/op only if every eligible layout has a reading. Use a separate profile for each board and workload.</p></details></div>
+ <div class="diGrid"><div class="diEditor"><div id="diFiles"></div><div class="diSource"><div id="diLines" aria-hidden="true"></div><textarea id="diCode" wrap="off" spellcheck="false" aria-label="RTL source"></textarea></div><div class="diFoot"><label>Top <input id="diTop" size="8"></label><button id="diSim">▷ Simulate</button><button id="diFind" title="Test up to 24 operator edits against the current testbench">Locate fault</button><button id="diWave">My RTL ↗</button></div><pre id="diLog"></pre></div>
  <div class="diCard"><div id="diTabs">${tabs.map((v) => "<button>" + v + "</button>").join("")}</div><div id="diPanel"></div></div></div>
  <div class="diState"><span id="diStatus" role="status"></span><button hidden id="diCancel">Cancel</button></div>
  <div class="diCard diHelp"><div class="between"><strong>${icon("engine")} Engineering assistant</strong><div id="diHints"><button>Why this layout?</button><button>Lower power?</button><button>Escaped faults?</button></div></div><div id="diReply" aria-live="polite"></div><form id="diAsk"><input aria-label="Engineering question" id="diQ" placeholder="Ask about area, tests, modules or board results…" maxlength="300"><button>Ask</button></form></div></div>`;
+    $("diClock").onclick = () => {
+      stop();
+      sequential = true;
+      open();
+    };
+    $("diProfile").value = profile;
+    $("diCal").value = calibrate;
+    $("diFind").onclick = () =>
+      run({ localize: { files: state.files, top: state.top.trim() } });
     $("diText").value = state.text;
     $("diText").onkeydown = (e) => {
       if (e.key === "Enter" && !e.shiftKey) {
@@ -559,6 +635,8 @@ const DesignUI = (() => {
     };
     $("diTop").oninput = (e) => {
       state.top = e.target.value;
+      localization = null;
+      panel();
       sim = null;
       log();
     };
@@ -637,6 +715,15 @@ const DesignUI = (() => {
     open,
     stop,
     restore,
-    snapshot: () => ({ ...state, files: { ...state.files } }),
+    architecture: () => {
+      sequential = false;
+      open();
+    },
+    snapshot: () => ({
+      ...state,
+      files: { ...state.files },
+      sequential,
+      clocked: ClockUI.snapshot(),
+    }),
   };
 })();

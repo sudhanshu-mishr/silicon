@@ -405,3 +405,79 @@
     min-height: 68px;
   }
 }
+.ckControls,
+.ckPath {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 3px;
+}
+.ckControls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #4a6178;
+  font-size: 13px;
+}
+.ckControls select {
+  font: inherit;
+  color: #213850;
+  padding: 9px;
+  background: #f6f9fc;
+  border: 1px solid #d5dfea;
+  border-radius: 8px;
+}
+#di .ckControls button {
+  background: #172d42;
+  color: #cafb97;
+  margin-left: auto;
+}
+#di .ckPath {
+  font-size: 11px;
+  gap: 3px;
+  color: #7285a1;
+}
+#di .ckPath button {
+  font: 12px monospace;
+  padding: 6px;
+  background: #e3f8e9;
+  color: #236251;
+}
+#di .ckPath .ckBad {
+  color: #993b18;
+  background: #fff2e0;
+}
+#di .ckPatch {
+  background: #172b40;
+  color: #d2e7f2;
+  padding: 10px;
+  font: 12px/1.55 monospace;
+  overflow: auto;
+  border-radius: 8px;
+}
+#di #diPanel button {
+  white-space: normal;
+}
+#di .diBrief details summary {
+  color: #54657b;
+  padding: 6px 0 0;
+}
+#di #ckAdvice:empty {
+  display: none;
+}
+#di #diHints {
+  margin-top: 6px;
+}
+@media (max-width: 650px) {
+  .ckControls label {
+    justify-content: space-between;
+    width: 100%;
+  }
+  #di .ckControls button {
+    width: 100%;
+  }
+  .diFoot {
+    gap: 4px;
+  }
+}

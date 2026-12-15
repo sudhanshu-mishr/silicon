@@ -3,9 +3,14 @@ importScripts(
   "inspect.js",
   "forge.js",
   "challenge.js",
-  "design.js",
+
   "fpga-rtl.js",
   "probe.js",
+  "design.js",
+  "circuits.js",
+  "graph.js",
+  "clocked.js",
+  "experience.js",
 );
 const yosysFetch = self.fetch;
 self.fetch = (url, options) =>
@@ -18,6 +23,27 @@ onmessage = async ({ data }) => {
     const { Icarus } = await import("./icarus/dist/browser.js");
     iv = await Icarus.load();
     const progress = (message) => postMessage({ message });
+    if (data.clocked) {
+      const { spec, files, cases } = data.clocked;
+      const base = await fetch("./experience.json").then((r) => r.json());
+      postMessage({
+        analysis: await Experience.diagnose(
+          iv,
+          spec,
+          files,
+          base,
+          cases,
+          progress,
+        ),
+      });
+      return;
+    }
+    if (data.localize) {
+      postMessage({
+        localization: await Experience.localize(iv, data.localize, progress),
+      });
+      return;
+    }
     if (data.probe) {
       postMessage({ board: await Probe.simulate(iv, data.probe) });
       return;
@@ -41,6 +67,7 @@ onmessage = async ({ data }) => {
         Design.parse(data.text),
         model,
         progress,
+        data.feedback,
       ),
     });
   } catch (e) {
