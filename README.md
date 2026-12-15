@@ -1,5 +1,11 @@
 # Silicon AI · Hardware workbench
 
+## Failure Atlas · v3.4
+
+Open **Failure Atlas** or `#atlas`. Search 118 open RTL projects, inspect a bit-level fingerprint and replay both source revisions on this device. **Model scores** trains four local classifiers with project-separated evaluation. **Historical fixes** replays four upstream regressions. **Synthetic cases** offers 100,000 simulator-checked pipeline variants.
+
+The open-project corpus contains 1,211 distinct injected edits and 261,761 differing cycles. Repeated observations from one source change count once for model evaluation. Download a single case, full corpus or failure CSV. See the [dataset card](docs/failure-atlas.md) for provenance, licensing, limits and reproduction.
+
 ## RTL benchmarks · v3.3
 
 Open **Benchmarks** or `#benchmark` and choose **Run 49 simulations**. Select **Frame length → Before fix** and inspect check 1. Two consecutive single-beat frames carry one and two bytes. The older counter reports three bytes for the second frame. The high bit of the packed result marks a valid count. Select **Test a repair → Verify candidate** for the parent revision. Select **Load reference → Verify candidate** to replay the upstream fix on the same three seeds. You can edit the current module, load a matching replacement, or open the workload in My RTL. Download candidate edits before switching workloads.

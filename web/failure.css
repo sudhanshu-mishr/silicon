@@ -1,0 +1,259 @@
+#fa {
+  max-width: 1380px;
+  margin: auto;
+  line-height: 1.5;
+}
+#fa h1 {
+  font-size: clamp(27px, 3vw, 34px);
+  letter-spacing: -1.2px;
+  margin: 3px 0;
+}
+#fa h2 {
+  font-size: 19px;
+  letter-spacing: -0.45px;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+#fa p,
+#fa small,
+#faMsg {
+  color: var(--gray);
+  font-size: 13px;
+}
+#faMsg {
+  min-height: 30px;
+  padding-top: 5px;
+  overflow-wrap: anywhere;
+}
+.faTag {
+  font: 700 11px var(--mono);
+  color: #5c43bd;
+  letter-spacing: 1.4px;
+}
+.faBadge,
+.faHit {
+  background: #dcf8ec;
+  color: #115e47;
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: 20px;
+}
+#faTabs,
+.faActions {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#faTabs {
+  margin-top: 14px;
+  border-bottom: 1px solid #d8e1ec;
+  gap: 12px;
+}
+#faTabs button {
+  font-weight: 600;
+  padding: 10px 5px;
+  border: 0;
+  background: none;
+  color: #556376;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+}
+#faTabs button[aria-pressed="true"] {
+  color: #5c42d4;
+  border-color: currentColor;
+}
+#fa a,
+#fa summary {
+  color: #513db9;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+#fa details {
+  margin-top: 14px;
+}
+#fa .faMain {
+  color: white;
+  background: #553dc6;
+  border-color: transparent;
+}
+#fa .faMain:hover {
+  background: #422da9;
+}
+.faMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.faMetrics > div,
+.faCard {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 14px;
+  padding: 16px 19px;
+  min-width: 0;
+}
+.faMetrics strong {
+  display: block;
+  font-size: 24px;
+  letter-spacing: -0.8px;
+}
+.faCard {
+  margin-top: 14px;
+}
+.faGrid {
+  display: grid;
+  grid-template-columns: minmax(260px, 30%) minmax(0, 1fr);
+  gap: 14px;
+}
+#fa label {
+  font-size: 13px;
+  font-weight: 600;
+}
+#fa select,
+#fa input:not([type="range"]) {
+  background: #f5f8fa;
+  border: 1px solid #d5deea;
+  color: #20293d;
+  font: 14px inherit;
+  padding: 10px;
+  width: 100%;
+  border-radius: 9px;
+  margin: 5px 0;
+}
+#faList {
+  max-height: 470px;
+  overflow: auto;
+  margin-top: 8px;
+}
+#faList button {
+  padding: 11px 10px;
+  text-align: left;
+  display: grid;
+  width: 100%;
+  border: 1px solid transparent;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  gap: 4px;
+}
+#faList small {
+  font-size: 12px;
+}
+#faList button:hover,
+#faList [aria-pressed="true"],
+.faTable [aria-pressed="true"] {
+  background: #f0edff;
+  color: #5537bd;
+  border-color: #ccc1fc;
+}
+.faPath {
+  padding: 10px 0;
+  color: #43546a;
+  font: 13px/1.65 var(--mono);
+  overflow-wrap: anywhere;
+}
+#fa pre,
+.faScope {
+  font: 13px/1.6 var(--mono);
+  background: #112436;
+  color: #eef7ff;
+  overflow: auto;
+  padding: 16px;
+  border-radius: 12px;
+  margin: 12px 0;
+  max-height: 340px;
+}
+#fa pre.faDiff {
+  margin: 0;
+  background: #f3f6f9;
+  color: #932d20;
+}
+.faDiff span + span {
+  color: #0d674c;
+}
+.faScope svg {
+  width: 100%;
+  display: block;
+  margin: 15px 0 3px;
+  fill: #a8bed2;
+  font: 12px var(--mono);
+}
+#faCycle {
+  width: 89%;
+  margin: 0 0 5px 11%;
+  accent-color: #ffa774;
+}
+#faRead {
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+.faTable {
+  overflow: auto;
+  margin: 15px 0;
+  max-height: 525px;
+}
+.faTable table {
+  width: 100%;
+  white-space: nowrap;
+  font-size: 13px;
+  border-spacing: 0;
+}
+.faTable td,
+.faTable th {
+  padding: 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.faTable th {
+  background: #f4f7fa;
+}
+@media (max-width: 990px) {
+  .faGrid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  #faList {
+    display: flex;
+    max-height: 118px;
+  }
+  #faList button {
+    min-width: 190px;
+  }
+  #faSearch,
+  #faSplit {
+    max-width: 48%;
+    margin-right: 2% !important;
+  }
+  .faMetrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .faBadge {
+    display: none;
+  }
+  .faCard,
+  .faMetrics > div {
+    padding: 12px;
+  }
+  .faMetrics {
+    gap: 7px;
+  }
+  .faMetrics strong {
+    font-size: 20px;
+  }
+  #faTabs {
+    gap: 4px;
+  }
+  #faTabs button {
+    font-size: 12px;
+    padding: 6px 3px;
+  }
+  .faScope {
+    padding: 10px;
+  }
+  .faActions button {
+    font-size: 12px;
+  }
+}

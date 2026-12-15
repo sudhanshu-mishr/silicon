@@ -50,15 +50,17 @@ const Research = (() => {
       );
   }
   function dataset(count, seed) {
+    return Array.from(stream(count, seed));
+  }
+  function* stream(count, seed) {
     if (
-      ![1024, 4096, 8192].includes(count) ||
+      ![1024, 4096, 8192, 100000].includes(count) ||
       !Number.isInteger(seed) ||
       seed < 1 ||
       seed > 999999
     )
       throw Error("Choose a valid size and seed.");
     const rng = random(seed),
-      rows = [],
       seen = new Set();
     for (let group = 0; group < count / 4; group++) {
       let c, key;
@@ -76,8 +78,8 @@ const Research = (() => {
         const actual = inputs.map((x) => evaluate(c, x, stage, kind));
         if (actual.every((a, i) => a === expected[i]))
           throw Error("Unobservable injected fault");
-        rows.push({
-          id: rows.length,
+        yield {
+          id: 4 * group + stage,
           group,
           split,
           stage,
@@ -87,10 +89,9 @@ const Research = (() => {
           expected,
           actual,
           x: features(expected, actual, c),
-        });
+        };
       }
     }
-    return rows;
   }
   function rtl(row, clean = false) {
     const code = ["module pipeline(input [7:0] x, output [7:0] y);"];
@@ -368,6 +369,7 @@ const Research = (() => {
   return {
     rank,
     dataset,
+    stream,
     features,
     rtl,
     faultFiles,
