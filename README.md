@@ -1,5 +1,37 @@
 # Silicon AI · Hardware workbench
 
+## Engineer · v2.5 preview
+
+Open **Engineer → Design & prove** or use the #engine link. The preview runs locally in your browser. No keys, paid models or GPU are required.
+
+### Generate and verify
+
+Enter `sum 4 8-bit inputs` or `max 5 6-bit values`. The language supports unsigned sum (add), XOR, AND, OR, min and max over 3–6 inputs of 2–8 bits. Sum wraps at the selected width. The compiler builds serial, balanced and outside-in reductions. The Yosys SAT solver checks equivalence against a separately emitted procedural reference over every binary input combination. The proof covers the generated combinational functions only. It excludes unknowns, delays, sequential properties and arbitrary uploaded modules.
+
+The optimizer filters candidates without a proof or complete metrics. It minimizes internal transitions per stimulus step, generic logic levels or generic cell count. Balanced mode averages the three metrics after dividing each by its maximum with a denominator floor of one. The deterministic 64-vector trace uses a software model of operator values. It omits glitches, technology libraries and routing. Physical power, delay and area require additional measurement.
+
+Select a node, choose another operation and click **Prove edit**. Each edit starts from the original architecture. If the solver returns a counterexample, the viewer checks it and puts it at vector zero. **Open in My RTL** transfers Verilog and a CHECK bench with the same vector for independent replay. **Export evidence** includes the generated reference, candidate, architecture metrics and traces.
+
+### Train and audit
+
+**Fault model** uses a compact single-head graph transformer with learned query, key and value projections over directed neighborhoods, a residual path, tanh and a shared site scoring layer. Inputs are mismatch-mask statistics and graph degrees. The upstream divergence rule from v2.3 is excluded. The test requires four internal signals with paired reference and faulty traces. It does not diagnose arbitrary uploaded RTL.
+
+Native Icarus simulated 100,800 single-site transient fault examples across the six v2.3 blocks. Each family uses 4,200 deterministic stimulus sequences and four sites. Each case has 32 cycles. The extractor checks sample ordering, fully defined values and an observable mismatch at the injected site. These are synthetic injections in six designs, not 100,800 distinct hardware designs. Each record stores four little-endian 32-bit mismatch masks. The family archives include SHA-256 checksums.
+
+| Split | Seeds per family | Examples |
+| --- | --- | ---: |
+| Train | 0–3359 | 80,640 |
+| Validation | 3360–3779 | 10,080 |
+| Test | 3780–4199 | 10,080 |
+
+Training selects the lowest validation cross-entropy across six epochs. The bundled checkpoint localized 10,027 of 10,080 test cases. The largest mismatch count baseline localized 8,793. Filtering exact repeats of family plus masks against earlier splits and within test leaves 9,986 correct out of 10,039 for the model and 8,752 for the baseline. Test stimuli differ while the underlying circuits remain familiar. Four families tie the baseline. Errors occur in FIFO and FSM. Use **Find a miss** to examine a failure or **Retrain locally** to reproduce training. Export weights before refreshing.
+
+Run `node training/corpus.cjs` with native Icarus to rebuild the corpus, then `node training/attention.cjs` to retrain. After installing pinned dependencies, `node --test tests/engine.cjs` checks proofs, witness replay, archive checksums, test metrics and Icarus WASM trace agreement on a sample from every family.
+
+### Studio review
+
+The local rule-based assistant reads current workspace state and routes requests across My RTL, PCB Studio, ML Studio and FPGA lab. Try `build a water purifier alarm after 500 L` to preview a board and its behavioral checks before replacing the current PCB. ML rankings depend on model samples, budgets and board settings. The FPGA action opens the existing deployment lab. The assistant does not flash hardware.
+
 ## RTL workspace · v2.4 preview
 
 Open **My RTL → Try two faults → Find repairs**. The example checks every pair of four-bit operands for sum and XOR. The original two modules fail 399 of 512 comparisons. Apply the passing pair to rerun the same bench. Undo restores both sources. Restore previous workspace returns to the editor state from before the example.

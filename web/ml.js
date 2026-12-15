@@ -1631,6 +1631,7 @@ const MLStudio = (() => {
   return {
     open,
     stop,
+    ranking,
     pcbPanel,
     system,
     switchStudio,

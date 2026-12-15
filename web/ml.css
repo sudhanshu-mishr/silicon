@@ -1034,3 +1034,99 @@
   flex-wrap: wrap;
   gap: 12px;
 }
+#eng,
+#engBody,
+#engResults,
+#engDiagram {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#eng .row,
+#eng .between {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#eng .row:has(#engStatus:empty):has([hidden]) {
+  display: none;
+}
+#eng p {
+  color: var(--gray);
+  line-height: 1.6;
+  margin: 8px 0;
+}
+#eng h2 {
+  margin: 0 0 10px;
+}
+#eng input:not([type="range"]),
+#eng select {
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: #fafafe;
+  max-width: 100%;
+}
+#engSpec,
+#engAsk {
+  flex: 1;
+  min-width: min(230px, 100%);
+}
+#eng .engScroll {
+  overflow: auto;
+}
+#eng table {
+  width: 100%;
+  white-space: nowrap;
+}
+#eng td,
+#eng th {
+  padding: 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+#eng svg {
+  display: block;
+  min-width: 100%;
+  background: #1c1d30;
+  border-radius: 14px;
+  font: 12px var(--mono);
+}
+#engCircuit g,
+#engWave {
+  cursor: pointer;
+}
+#engCircuit g:hover rect,
+#engCircuit g:focus rect {
+  stroke: white;
+  stroke-width: 2px;
+}
+#engWave {
+  width: 100%;
+  min-width: 640px !important;
+}
+#eng pre {
+  overflow: auto;
+  background: #1c1d30;
+  color: #e0e6ff;
+  padding: 18px;
+  border-radius: 12px;
+}
+#eng .engCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 14px;
+}
+#engStatus,
+#engAdvice {
+  color: #5132a2;
+  font-weight: 600;
+}
+#eng details {
+  margin: 14px 0;
+}
+#eng summary {
+  cursor: pointer;
+}
+#eng .engCards strong {
+  overflow-wrap: anywhere;
+}

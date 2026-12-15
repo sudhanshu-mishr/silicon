@@ -80,7 +80,7 @@ wire [7:0] n3=code;`,
         "output_encoded = stage_enc[LEVELS-1] ^ m3;",
       );
   }
-  function files(family, encoder, first = 0, count = 32) {
+  function files(family, encoder, first = 0, count = 32, randomize = false) {
     const body = designs[family][2];
     const rtl =
       (family === "Encoder" ? instrument(encoder) : "") +
@@ -102,16 +102,22 @@ reg [3:0] fault;
 wire [127:0] refdata,sample;
 block golden(clk,restart,a,b,op,4'd0,mask,refdata);
 block mutant(clk,restart,a,b,op,fault,mask,sample);
-integer i,j,k;
+integer i,j,k; reg [31:0] rng;
 initial begin
 for(j=${first};j<${first + count};j=j+1)
 for(k=0;k<4;k=k+1)begin
-restart=1; #1 clk=1; #1 clk=0; restart=0; fault=1<<k;
+rng=(j+1)*32'h9e3779b9; restart=1; #1 clk=1; #1 clk=0; restart=0; fault=1<<k;
 for(i=0;i<32;i=i+1)begin
-a=(i*73+j*31)^(i*j);
+${
+  randomize
+    ? `rng=rng^(rng<<13);rng=rng^(rng>>17);rng=rng^(rng<<5);
+a=rng[7:0]; b=rng[15:8]; op=rng[17:16];
+mask=(rng[20:18]<2 || i==12)?${["FIFO", "FSM"].includes(family) ? "1" : "(1<<(rng[23:21]%3))"}:0;`
+    : `a=(i*73+j*31)^(i*j);
 b=(i*17+j*91)^(j+i);
 op=(a>>2)^b;
-mask=(i%5==j%5 || (i+j)%7==0)?${["FIFO", "FSM"].includes(family) ? "1" : "(1<<((j+i)%3))"}:0;
+mask=(i%5==j%5 || (i+j)%7==0)?${["FIFO", "FSM"].includes(family) ? "1" : "(1<<((j+i)%3))"}:0;`
+}
 #1;
 $display("OBS %0d %0d %032h %032h",j,k,refdata,sample);
 #1 clk=1; #1 clk=0;
