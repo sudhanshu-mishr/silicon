@@ -1,0 +1,135 @@
+{
+  "source": "https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hd",
+  "notice": "Copyright 2020 The SkyWater PDK Authors. Apache-2.0. Modified extract of areas and Boolean pin functions only, TT 25 C 1.80 V.",
+  "cells": {
+    "sky130_fd_sc_hd__dfxtp_1": {
+      "sha": "10aead367246693b4c0f057934178065c49030b9",
+      "path": "cells/dfxtp/sky130_fd_sc_hd__dfxtp_1__tt_025C_1v80.lib.json",
+      "area": 20.0192,
+      "inputs": [
+        "CLK",
+        "D"
+      ],
+      "out": [
+        "Q",
+        "IQ"
+      ]
+    },
+    "sky130_fd_sc_hd__and2_1": {
+      "sha": "80a648800c10bd021724b0f9f3c1ae4f36aa1712",
+      "path": "cells/and2/sky130_fd_sc_hd__and2_1__tt_025C_1v80.lib.json",
+      "area": 6.256,
+      "inputs": [
+        "A",
+        "B"
+      ],
+      "out": [
+        "X",
+        "(A&B)"
+      ]
+    },
+    "sky130_fd_sc_hd__inv_1": {
+      "sha": "0eb96e0d84a1916ea2e09195b876490ff8944b21",
+      "path": "cells/inv/sky130_fd_sc_hd__inv_1__tt_025C_1v80.lib.json",
+      "area": 3.7536,
+      "inputs": [
+        "A"
+      ],
+      "out": [
+        "Y",
+        "(!A)"
+      ]
+    },
+    "sky130_fd_sc_hd__buf_1": {
+      "sha": "58443b376a5d722602b25b0dca2340ef72caba19",
+      "path": "cells/buf/sky130_fd_sc_hd__buf_1__tt_025C_1v80.lib.json",
+      "area": 3.7536,
+      "inputs": [
+        "A"
+      ],
+      "out": [
+        "X",
+        "(A)"
+      ]
+    },
+    "sky130_fd_sc_hd__or2_1": {
+      "sha": "7563a002aecf922f3ed0e59191d684f34b63d80c",
+      "path": "cells/or2/sky130_fd_sc_hd__or2_1__tt_025C_1v80.lib.json",
+      "area": 6.256,
+      "inputs": [
+        "A",
+        "B"
+      ],
+      "out": [
+        "X",
+        "(A) | (B)"
+      ]
+    },
+    "sky130_fd_sc_hd__nand2_1": {
+      "sha": "625c6ca15a5d9ab94f609c8a397835c600468337",
+      "path": "cells/nand2/sky130_fd_sc_hd__nand2_1__tt_025C_1v80.lib.json",
+      "area": 3.7536,
+      "inputs": [
+        "A",
+        "B"
+      ],
+      "out": [
+        "Y",
+        "(!A) | (!B)"
+      ]
+    },
+    "sky130_fd_sc_hd__nor2_1": {
+      "sha": "1221c44fd7c22744d90d59fff452118d8bb7e8c0",
+      "path": "cells/nor2/sky130_fd_sc_hd__nor2_1__tt_025C_1v80.lib.json",
+      "area": 3.7536,
+      "inputs": [
+        "A",
+        "B"
+      ],
+      "out": [
+        "Y",
+        "(!A&!B)"
+      ]
+    },
+    "sky130_fd_sc_hd__xor2_1": {
+      "sha": "e1cba6bec3d05de7505e7d03c9d14350426f3d8d",
+      "path": "cells/xor2/sky130_fd_sc_hd__xor2_1__tt_025C_1v80.lib.json",
+      "area": 8.7584,
+      "inputs": [
+        "A",
+        "B"
+      ],
+      "out": [
+        "X",
+        "(A&!B) | (!A&B)"
+      ]
+    },
+    "sky130_fd_sc_hd__xnor2_1": {
+      "sha": "f04d7e0682f786e05fcd443cd338e889fa4c3051",
+      "path": "cells/xnor2/sky130_fd_sc_hd__xnor2_1__tt_025C_1v80.lib.json",
+      "area": 8.7584,
+      "inputs": [
+        "A",
+        "B"
+      ],
+      "out": [
+        "Y",
+        "(!A&!B) | (A&B)"
+      ]
+    },
+    "sky130_fd_sc_hd__mux2_1": {
+      "sha": "cc7ca427c946bf9d9e113d00828ee7006600d2d6",
+      "path": "cells/mux2/sky130_fd_sc_hd__mux2_1__tt_025C_1v80.lib.json",
+      "area": 11.2608,
+      "inputs": [
+        "A0",
+        "A1",
+        "S"
+      ],
+      "out": [
+        "X",
+        "(A0&!S) | (A1&S)"
+      ]
+    }
+  }
+}

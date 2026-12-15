@@ -206,7 +206,7 @@ const Dense = (() => {
       layers: layers.map(({ k, n, relu }) => ({ k, n, relu })),
     };
     const files = {
-      "network.sv": rtl(report, weights.length, biases.length),
+      "network.sv": rtl(report, weights.length, biases.length, plan.resetAll),
       "weights.hex": weights.join("\n") + "\n",
       "bias.hex": biases.join("\n") + "\n",
       "vectors.hex":
@@ -219,7 +219,7 @@ const Dense = (() => {
     };
     return { files, report };
   }
-  function rtl(c, words, neurons) {
+  function rtl(c, words, neurons, resetAll) {
     const { bits: b, input, output, width, lanes: L, pipe, layers, frac } = c;
     const w = (n) => Math.max(1, Math.ceil(Math.log2(n)));
     return `// Silicon AI dense classifier. Pulse start for one idle clock.
@@ -260,7 +260,7 @@ ${
  reg [LANES*B-1:0] weights;
  wire [${w(words) - 1}:0] next_word = addr < ${words - 1} ? addr+1'b1 : addr;
  always @(posedge clk) begin
-   if(!busy && start) weights<=rom[0];
+   ${resetAll?"if(reset) weights<=0; else ":""}if(!busy && start) weights<=rom[0];
    else if(busy && state==MAC) weights<=rom[next_word];
  end`
     : " wire [LANES*B-1:0] weights=rom[addr];"
@@ -282,7 +282,11 @@ ${pipe ? ` reg signed [2*B-1:0] stage${i};` : ""}`,
    raw< -48'sd${2 ** (b - 1)} ? ${b}'h${(2 ** (b - 1)).toString(16)} : raw[B-1:0];
  integer i;
  always @(posedge clk) begin
-   if(reset) begin busy<=0; done<=0; prediction<=0; scores<=0; state<=MAC; end
+   if(reset) begin busy<=0; done<=0; prediction<=0; scores<=0; state<=MAC;${resetAll?`
+     layer<=0; col<=0; base<=0; addr<=0; bias_addr<=0; score_offset<=0; acc<=0; best<=0;
+     for(i=0;i<WIDTH;i=i+1) begin bank0[i]<=0; bank1[i]<=0; end
+     ${pipe?Array.from({length:L},(_,i)=>"stage"+i+"<=0;").join(" "):""}
+   `:""} end
    else begin
      done<=0;
      if(!busy) begin

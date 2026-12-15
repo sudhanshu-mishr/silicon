@@ -5,6 +5,7 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 const icons = {
+ explore:"M3 3h7v7H3zM14 14h7v7h-7zM6 10v7h8M10 6h7v8",
  ide:"M3 4h18v16H3zM3 9h18M14 9v11M6 12l3 2-3 2",
  scout:"M3 8V4h5M16 4h5v4M21 16v4h-5M8 20H3v-4M4 12h5l2-4 3 8 2-4h4",
  bench:"M3 4h18v16H3zM6 13h3V8h6v5h3",
@@ -39,6 +40,7 @@ const icon = (k) =>
   '"/></svg>';
 const pages = {
  home:"Projects",
+ explore:"Explore",
  ide:"Design IDE",
  scout:"RTL scan",
  bench:"Verify",
@@ -159,6 +161,7 @@ function draw() {
   CompareRTL.stop();
   ScoutUI.stop();
   DesignUI.stop();
+  ExploreUI.stop();
   Engineer.stop();
   Synthesis.invalidate();
   LabUI.stop();
@@ -180,7 +183,7 @@ function draw() {
       MLStudio.switchStudio(k==="soc");
       view="ml";return draw();
     }
-    if (k==="ide" || k==="scout" || k==="bench" || k==="engine" || k==="research" || k === "home" || k === "pcb" || k === "rtl") {
+    if (k==="explore" || k==="ide" || k==="scout" || k==="bench" || k==="engine" || k==="research" || k === "home" || k === "pcb" || k === "rtl") {
       view = k==="bench"?"compare":k;
       return draw();
     }
@@ -206,6 +209,7 @@ function draw() {
   $("info").hidden=!live && ["rtl","pcb","ml","home"].includes(view);
   $("projectSave").hidden=demos.includes(view)||view==="lab"||view==="research"||view==="engine";
   $("projectStatus").hidden=$("projectSave").hidden;
+  if(view==="explore"){$("export").hidden=true;$("info").hidden=true;return ExploreUI.open()}
   if(view==="ide"){$("export").hidden=true;$("info").hidden=true;return DesignUI.open()}
   if(view==="scout"){$("export").hidden=true;$("info").hidden=true;return ScoutUI.open()}
   if(view==="compare"){$("export").hidden=true;$("info").hidden=true;return CompareRTL.open()}
@@ -901,7 +905,7 @@ if (live) {
   $("info").textContent = "Open editor";
   $("info").onclick = () => location.assign("/");
 }
-view = ["#learn","#ide"].includes(location.hash)?"ide":location.hash==="#scan"?"scout":location.hash==="#verify"?"compare":location.hash==="#bench"?"bench":location.hash==="#engine"?"engine":location.hash==="#research"?"research":["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
+view = location.hash==="#explore"?"explore":["#learn","#ide"].includes(location.hash)?"ide":location.hash==="#scan"?"scout":location.hash==="#verify"?"compare":location.hash==="#bench"?"bench":location.hash==="#engine"?"engine":location.hash==="#research"?"research":["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
   ? "ml"
   : location.hash === "#pcb"
     ? "pcb"

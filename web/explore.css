@@ -1,0 +1,325 @@
+#xe {
+  max-width: 1300px;
+  margin: auto;
+  font-size: 14px;
+  line-height: 1.5;
+}
+#xe h1 {
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -1px;
+  margin: 2px 0 14px;
+}
+#xe h2 {
+  font-size: 18px;
+  margin: 3px 0 10px;
+  letter-spacing: -0.4px;
+}
+#xe small,
+#xe p,
+#xeInspect,
+#xeStatus {
+  color: var(--gray);
+  font-size: 13px;
+}
+.xeTag {
+  font: 700 11px var(--mono);
+  letter-spacing: 1px;
+  color: #5b43cf;
+}
+.xeBadge {
+  font-size: 12px;
+  color: #09654c;
+  background: #dff6ed;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+#xeForm,
+.xeCard {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  padding: 20px;
+  min-width: 0;
+}
+#xeInputs {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+#xe label {
+  font-size: 13px;
+  font-weight: 600;
+  display: block;
+}
+#xe input,
+#xe select {
+  border: 1px solid #ced7e2;
+  padding: 10px;
+  border-radius: 8px;
+  background: white;
+  width: 100%;
+  font: 400 14px inherit;
+  color: inherit;
+  margin-top: 5px;
+  height: 42px;
+}
+#xe #xebrief {
+  font: 14px var(--mono);
+  background: #f5f7fb;
+  margin: 10px 0 14px;
+}
+#xe .xeChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+#xe .xeChips button {
+  padding: 5px 9px;
+  font-size: 12px;
+  background: #f5f4ff;
+  color: #5139bb;
+  border: 0;
+}
+#xe .xeChips button:hover {
+  background: #e8e3ff;
+}
+.xeGrid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 0.6fr 1fr;
+  align-items: end;
+  gap: 14px;
+}
+#xe .xeRun,
+#xeSave {
+  background: #5639ce;
+  color: white;
+  padding: 0 12px;
+  height: 42px;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 9px;
+}
+#xe .xeRun:hover,
+#xeSave:hover {
+  background: #4023b7;
+}
+#xe summary {
+  font-size: 13px;
+  color: #5140bc;
+  cursor: pointer;
+  font-weight: 600;
+}
+#xe details:not(.xeCard) {
+  margin: 12px 0 0;
+}
+#xeModel input {
+  max-width: 330px;
+}
+.xeStatus {
+  margin: 13px 0;
+  min-height: 26px;
+  overflow-wrap: anywhere;
+}
+.xeSplit {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 16px;
+}
+#xeMap {
+  background:
+    radial-gradient(#32455e 1px, transparent 1px) 0 0/15px 15px,
+    #101e30;
+  padding: 28px 18px 20px;
+  border-radius: 12px;
+  margin: 6px 0 14px;
+}
+.xeCircuit {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 27px 12px;
+  position: relative;
+}
+#xeMap button {
+  border: 1px solid #53718f;
+  display: grid;
+  place-content: center;
+  min-height: 70px;
+  position: relative;
+  padding: 6px;
+  background: #203651;
+  color: white;
+  font-size: 13px;
+  white-space: normal;
+}
+#xeMap button span {
+  font: 11px var(--mono);
+  color: #afc4e2;
+  margin-top: 6px;
+}
+#xeMap button[aria-pressed="true"],
+#xeMap button:hover {
+  border-color: #aef492;
+  color: #bdff9b;
+  background: #204346;
+}
+#xeMap button:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  height: 28px;
+  top: 100%;
+  border-left: 2px solid #7bbcb2;
+}
+#xeMap button:nth-child(n + 4):after {
+  top: -29px;
+}
+#xeMap button[data-block="BUS"] {
+  min-height: 33px;
+  background: #18505a;
+  color: #b9f5e4;
+  border-color: #7bbcb2;
+}
+#xeMap button[data-block="BUS"]:after {
+  display: none;
+}
+#xeMap button[data-block="ROM"]:after {
+  top: -15px;
+  height: 14px;
+}
+#xeMap button[data-block="CPU"]:before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -15px;
+  width: calc(200% + 28px);
+  height: 14px;
+  border-left: 2px solid #7bbcb2;
+  border-top: 2px solid #7bbcb2;
+}
+#xeInspect b {
+  color: var(--ink);
+}
+#xeDecision ol {
+  padding-left: 19px;
+}
+#xeDecision li {
+  margin: 18px 0;
+}
+#xeDecision li::marker {
+  color: var(--purple);
+  font-weight: bold;
+}
+.xeMetrics {
+  display: flex;
+  justify-content: space-between;
+  color: var(--gray);
+  font-size: 12px;
+  gap: 6px;
+}
+.xeMetrics strong {
+  display: block;
+  font-size: clamp(16px, 1.6vw, 24px);
+  letter-spacing: -0.6px;
+  color: var(--ink);
+}
+.xeBar {
+  display: grid;
+  grid-template-columns: 65px auto 42px;
+  gap: 8px;
+  align-items: center;
+  font: 13px var(--mono);
+  margin-top: 8px;
+}
+.xeBar i {
+  background: #9aaac0;
+  height: 7px;
+  border-radius: 8px;
+  display: block;
+}
+.xeBar + .xeBar i {
+  background: #6844da;
+}
+#xeSave {
+  margin-top: 13px;
+  width: 100%;
+}
+.xeTable,
+#xe details.xeCard {
+  margin-top: 16px;
+}
+#xeRows {
+  overflow: auto;
+}
+#xeRows table {
+  width: 100%;
+  white-space: nowrap;
+  font-size: 13px;
+}
+#xeRows td,
+#xeRows th {
+  padding: 7px;
+  text-align: left;
+}
+#xeRows button {
+  color: var(--purple);
+  background: none;
+  padding: 4px;
+  border: none;
+}
+#xeRows .chosen {
+  background: #f3f1ff;
+}
+#xe pre {
+  max-height: 170px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  background: #102034;
+  color: #dcf5ff;
+  font: 12px/1.6 var(--mono);
+}
+@media (max-width: 1050px) {
+  .xeSplit {
+    grid-template-columns: 1fr;
+  }
+  .xeGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .xeRun {
+    grid-column: 1/3;
+  }
+}
+@media (max-width: 560px) {
+  #xeForm,
+  .xeCard {
+    padding: 12px;
+  }
+  .xeBadge {
+    display: none;
+  }
+  #xeMap {
+    padding: 22px 6px 12px;
+  }
+  #xeMap button {
+    font-size: 11px;
+    padding: 2px;
+  }
+  #xeMap button span {
+    font-size: 10px;
+  }
+  .xeCircuit {
+    column-gap: 5px;
+  }
+  #xeMap button[data-block="CPU"]:before {
+    width: calc(200% + 14px);
+  }
+  #xe label {
+    font-size: 12px;
+  }
+  .xeGrid {
+    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

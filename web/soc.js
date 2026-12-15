@@ -10,7 +10,7 @@ const Soc = (() => {
     ["0x500 + 4i", "W", "Signed input i"],
     ["0x700 + 4j", "R", "Sign-extended score j"],
   ];
-  function assemble(text) {
+  function assemble(text, inputs = 0) {
     if (!text.trim() || text.length > 8192)
       throw Error("Enter up to 8192 characters of assembly.");
     const labels = new Map(),
@@ -44,6 +44,17 @@ const Soc = (() => {
       const [a, b, c] = args;
       let word;
       if (op === "ebreak" && !args.length) word = 0x00100073;
+      else if (
+        inputs &&
+        op === "xpush" &&
+        args.length === 2 &&
+        /^\d+$/.test(b) &&
+        +b < inputs
+      )
+        word = (imm(b) << 20) | (reg(a) << 15) | 11;
+      else if (inputs && op === "xstart" && !args.length) word = 0x100b;
+      else if (inputs && op === "xwait" && args.length === 1)
+        word = (reg(a) << 7) | 0x200b;
       else if (["lw", "sw"].includes(op) && args.length === 2) {
         const m = b.match(/^([^()]+)\((x\d+)\)$/);
         if (!m) fail();
@@ -133,7 +144,7 @@ const Soc = (() => {
       Number(BigInt.asIntN(bits, v >> BigInt(i * bits))),
     );
   }
-  function make(result, plan, index, source) {
+  function make(result, plan, index, source, custom = false) {
     const { core } = result.build(plan),
       r = core.report;
     if (!Number.isInteger(index) || index < 0 || index >= r.count)
@@ -146,8 +157,20 @@ const Soc = (() => {
       result.spec.kind === "dot product";
     const prediction = parseInt(line("classes"), 16),
       gpio = scalar ? scores[0] : prediction;
-    const program = source ?? firmware(r, scalar);
-    const { listing, rom } = assemble(program);
+    let program = source ?? firmware(r, scalar);
+    if (custom && source == null) {
+      const feed = Array.from(
+        { length: r.input },
+        (_, i) => `lw x4, ${4 * i}(x0)\nxpush x4, ${i}`,
+      );
+      program = [
+        ...feed,
+        "xstart",
+        "xwait x6",
+        program.slice(program.indexOf("# Store every result")),
+      ].join("\n");
+    }
+    const { listing, rom } = assemble(program, custom ? r.input : 0);
     const memory =
       inputs
         .concat(Array(256 - inputs.length).fill(0))
@@ -157,7 +180,7 @@ const Soc = (() => {
       "network.sv": core.files["network.sv"],
       "weights.hex": core.files["weights.hex"],
       "bias.hex": core.files["bias.hex"],
-      "cpu.sv": cpu,
+      "cpu.sv": cpuRTL(custom ? r.input : 0),
       "soc.sv": system(r),
       "program.hex": rom,
       "ram.hex": memory,
@@ -250,7 +273,8 @@ const Soc = (() => {
     return zip.zipSync(content, { level: 1 });
   }
 
-  const cpu = `// Educational RV32I subset with explicit faults.
+  function cpuRTL(inputs) {
+    return `// Educational RV32I subset with explicit faults.
 module silicon_cpu(input wire clk,reset, input wire [31:0] insn,rdata,
  input wire invalid,stall,output reg [31:0] pc,output wire [31:0] addr,wdata,
  output wire rd,wr,output reg halt,trap);
@@ -263,15 +287,33 @@ module silicon_cpu(input wire clk,reset, input wire [31:0] insn,rdata,
  wire [6:0] op=insn[6:0];
  wire [2:0] fn=insn[14:12];
  wire active=!reset && !halt && pc<512 && pc[1:0]==0;
- assign rd=active && op==3 && fn==2;
+ ${
+   inputs
+     ? `wire push=op==11 && fn==0 && dest==0 && insn[31:20]<${inputs};
+ wire launch=insn==32'h0000100b;
+ wire poll=op==11 && fn==2 && insn[31:15]==0;
+ assign rd=active && ((op==3 && fn==2)||poll);
+ assign wr=active && ((op==35 && fn==2)||push||launch);
+ assign addr=push ? 32'h500+{insn[31:20],2'b00} : (launch||poll) ? 32'h408 : a+(op==35?off:imm);
+ assign wdata=push ? a : launch ? 1 : b;`
+     : `assign rd=active && op==3 && fn==2;
  assign wr=active && op==35 && fn==2;
  assign addr=a+(op==35?off:imm);
- assign wdata=b;
+ assign wdata=b;`
+ }
  reg [31:0] value,nextpc;
  reg writeback,illegal;
  always @* begin
    value=0; nextpc=pc+4; writeback=0; illegal=0;
    case(op)
+     ${
+       inputs
+         ? `7'h0b:begin
+       illegal=!(push||launch||poll);
+       if(poll) begin value=rdata; writeback=1; if(!rdata[0]) nextpc=pc; end
+     end`
+         : ""
+     }
      7'h13: begin writeback=1;value=a+imm;illegal=fn!=0;end
      7'h33: begin
        writeback=1;
@@ -310,6 +352,7 @@ module silicon_cpu(input wire clk,reset, input wire [31:0] insn,rdata,
  end
 endmodule
 `;
+  }
   function system(r) {
     return `module silicon_soc(input wire clk,reset,output reg [31:0] gpio,
  output wire halt,trap);
