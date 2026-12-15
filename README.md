@@ -1,8 +1,25 @@
 # Silicon AI · Hardware workbench
 
+## Compare RTL · v2.7 preview
+
+Open **Verify** or the `#verify` link. Try **Compare outputs → Find repair → Apply & recheck → Replay original failure on repair**. In My RTL, click **Run & verify** to run the generated testbench and inspect its waveform. **Component bench** still opens the six v2.6 examples.
+
+### Your own design
+
+1. Paste a known-good implementation on the left and a candidate on the right, or upload each source set. Each upload replaces that side. Choose up to 32 flat files totalling 1 MiB per side. Use design files only. The My RTL shortcut copies sources and excludes files containing recognized testbenches.
+2. Check both top names. Hierarchies and module names may differ. The two interfaces must have identical port names, directions and bit widths. Up to 48 simple input/output ports of 1–32 bits are supported. Use ordinary identifiers with letters, digits and underscores.
+3. For a clocked design, set the synchronous reset name, polarity and bound before comparing. Read the failing inputs and output differences in hexadecimal. The XOR column marks changed bits. Click the numbered steps for earlier inputs. The highlighted failure is the first in that particular trace.
+4. Review the proposed source diff. A search tries up to 16 single edits in the candidate hierarchy, prioritizing lines associated with failing outputs. A passing edit is applied only on request. The tool checks the edited design again. Undo is available until further changes. Save project persists sources and settings locally. Evidence JSON includes both source sets, including the pre-edit candidate and counterexample when available.
+
+### Proof scope
+
+The browser worker elaborates the revisions separately with Yosys, checks the flattened ports and operators, then creates an equivalence miter and checks its mismatch signal using SAT. Combinational checks cover all binary input combinations. Sequential checks require a common single positive-edge clock. Registers start at zero, reset is asserted only at step 1 and outputs are compared before the rising edge at steps 2 through N (4, 8, 12 or 24). You are responsible for selecting the actual reset and ensuring it initializes relevant state. A four-state Icarus replay may expose uninitialized values. A match establishes agreement with the supplied reference only under these assumptions. Longer sequences, independent specification correctness and physical timing remain unchecked.
+
+The supported subset excludes asynchronous resets, multiple clocks, latches, retained memories, unsupported operators and residual unknowns. Inconclusive edits are skipped. A timeout never authorizes a repair. There is no remote AI call. Run `node --test tests/equivalence.cjs` after `npm ci` to exercise the solver and independent replay tests.
+
 ## Verify · v2.6 preview
 
-Open **Projects → Open Verify** or use the `#bench` link. A faulty two-entry FIFO opens in the browser. Click **First mismatch** and step back to see which input led to the difference. Select a block or waveform to inspect its value. **Find repair** checks up to three alternate operators at the marked expression. **Open in My RTL** copies the generated source and a replay testbench into the editor. **Export evidence** includes the comparison, stimulus, verdict and any earlier failure from this repair. All runs use local WebAssembly. No API key, external AI provider or user installation is required.
+Open **Verify → Component bench** or use the `#bench` link. A faulty two-entry FIFO opens in the browser. Click **First mismatch** and step back to see which input led to the difference. Select a block or waveform to inspect its value. **Find repair** checks up to three alternate operators at the marked expression. **Open in My RTL** copies the generated source and a replay testbench into the editor. **Export evidence** includes the comparison, stimulus, verdict and any earlier failure from this repair. All runs use local WebAssembly. No API key, external AI provider or user installation is required.
 
 ### What is checked
 

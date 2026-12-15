@@ -450,16 +450,16 @@ const Inspect = (() => {
     return { state, cases, complete, passing: viable.length };
   }
 
-  function edits(files, root, route, predictions = {}, history = []) {
+  function edits(files, root, route, predictions = {}, history = [], includeTop = false) {
     const list = [];
     const modules = new Set(
       tree(root)
-        .slice(1)
+        .slice(includeTop ? 0 : 1)
         .map((row) => row.m),
     );
     for (const m of modules) {
       if (
-        m === root ||
+        (!includeTop && m === root) ||
         /\$(?:display|error|fatal|finish|write|monitor|strobe|stop)\b|\bassert\b/.test(
           m.body,
         )

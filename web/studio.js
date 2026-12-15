@@ -152,6 +152,7 @@ $("mobileMenu").onclick=()=>mobileNav($("mobileMenu").getAttribute("aria-expande
 function draw() {
   mobileNav(false);
   Bench.stop();
+  CompareRTL.stop();
   Engineer.stop();
   Synthesis.invalidate();
   LabUI.stop();
@@ -166,7 +167,7 @@ function draw() {
         ? "Live model"
         : "Recorded runs";
   stop();
-  const active=view==="ml"&&MLStudio.system()?"soc":view;
+  const active=view==="compare"?"bench":view==="ml"&&MLStudio.system()?"soc":view;
   const go=(k)=>{
     window.scrollTo(0,0);
     if(k==="soc"||k==="ml"){
@@ -174,7 +175,7 @@ function draw() {
       view="ml";return draw();
     }
     if (k==="bench" || k==="engine" || k==="research" || k === "home" || k === "pcb" || k === "rtl") {
-      view = k;
+      view = k==="bench"?"compare":k;
       return draw();
     }
     if (!cache[key]) return load(k === "state" ? "controller" : key, k);
@@ -199,6 +200,7 @@ function draw() {
   $("info").hidden=!live && ["rtl","pcb","ml","home"].includes(view);
   $("projectSave").hidden=demos.includes(view)||view==="lab"||view==="research"||view==="engine";
   $("projectStatus").hidden=$("projectSave").hidden;
+  if(view==="compare"){$("export").hidden=true;$("info").hidden=true;return CompareRTL.open()}
   if(view==="bench"){$("export").hidden=true;$("info").hidden=true;return Bench.open()}
   if(view==="engine"){$("export").hidden=true;$("info").hidden=true;return Engineer.open()}
   if(view==="research"){$("export").hidden=true;if(!live)$("info").hidden=true;return LabUI.open()}
@@ -891,7 +893,7 @@ if (live) {
   $("info").textContent = "Open editor";
   $("info").onclick = () => location.assign("/");
 }
-view = location.hash==="#bench"?"bench":location.hash==="#engine"?"engine":location.hash==="#research"?"research":["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
+view = location.hash==="#verify"?"compare":location.hash==="#bench"?"bench":location.hash==="#engine"?"engine":location.hash==="#research"?"research":["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
   ? "ml"
   : location.hash === "#pcb"
     ? "pcb"

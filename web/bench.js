@@ -44,7 +44,7 @@ const Bench = (() => {
   }
   function open() {
     $("workspace").innerHTML = `<div id="bench26">
- <div class="between"><div><div class="kicker">SEQUENTIAL LOGIC</div><h1>Verification bench</h1></div><div class="row"><button id="benchDownload">${icon("down")} Verilog</button><button id="benchRTL">Open in My RTL →</button></div></div>
+ <div class="between"><div><div class="kicker">SEQUENTIAL LOGIC</div><h1>Verification bench</h1></div><div class="row"><button id="benchCompare">Compare RTL</button><button id="benchDownload">${icon("down")} Verilog</button><button id="benchRTL">Open in My RTL →</button></div></div>
  <section class="card benchControls"><div class="row">
  <label>Component<select id="seqKey">${Object.entries(S.specs)
    .map(([k, [label]]) => `<option value="${k}">${label}</option>`)
@@ -63,6 +63,7 @@ const Bench = (() => {
  <details class="card pad"><summary>Proof scope &amp; project learning</summary><p>Yosys SAT compares binary outputs with the original template at steps 2 through N. Zero initial state, reset at step 1 only. Inputs are unrestricted after reset. The trace shows values before each rising edge. Matching the template does not establish protocol compliance or correctness beyond the bound.</p>
  <label><input type="checkbox" id="seqLearn"> Learn repair order for this project</label><p id="seqMemory"></p></details></div>
  </div>`;
+    $("benchCompare").onclick=()=>{view="compare";draw()};
     $("seqKey").value = key;
     $("seqN").value = n;
     $("seqKey").onchange = (e) => {

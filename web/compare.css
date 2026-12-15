@@ -1,0 +1,207 @@
+#eq,
+#eqInputs,
+.eqColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+#eq {
+  max-width: 1420px;
+  margin: auto;
+}
+#eq .row {
+  flex-wrap: wrap;
+}
+#eq > p {
+  margin-top: -9px;
+  font-size: 14px;
+}
+.eqColumns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.eqColumns section {
+  padding: 0;
+  overflow: hidden;
+}
+.eqColumns .between {
+  min-height: 61px;
+  padding: 10px 15px;
+}
+.eqColumns h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.eqColumns h2:before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #398c81;
+}
+#candidatePane h2:before {
+  background: #8064db;
+}
+.eqFiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 0 15px 14px;
+}
+#eq label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--gray);
+  min-width: 0;
+}
+#eq :is(input, select) {
+  padding: 9px 11px;
+  background: #f6f8fb;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  min-width: 0;
+  font: 13px var(--mono);
+}
+#eq input {
+  width: 100%;
+}
+#eq textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 249px;
+  min-height: 130px;
+  background: #112239;
+  color: #dbf6f1;
+  font: 13px/1.6 var(--mono);
+  border: 0;
+  border-radius: 0;
+  padding: 16px;
+  resize: vertical;
+  tab-size: 2;
+}
+#eq textarea:focus {
+  outline: 2px solid #78ddd3;
+  outline-offset: -3px;
+}
+#eq .eqSettings {
+  padding: 13px 16px;
+}
+#eq #eqReset {
+  width: 98px;
+}
+.eqSettings strong,
+.eqSettings label {
+  font-size: 12px;
+}
+#eqBar {
+  background: #e9ecf7;
+  color: #384569;
+  border-radius: 12px;
+  padding: 14px 17px;
+  font: 13px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#eq .bad,
+#eq .miss,
+#eq .minus {
+  color: #9d391b;
+  background: #fff0e5;
+}
+#eq .good,
+#eq .plus {
+  color: #15614b;
+  background: #dcf6ea;
+}
+#eqResults:empty,
+#eqPatch:empty {
+  display: none;
+}
+#eq summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+#eq details p {
+  margin-top: 8px;
+}
+.eqStrip,
+.eqVectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+.eqStrip button {
+  width: 34px;
+  justify-content: center;
+  border-radius: 6px;
+  padding: 7px;
+}
+.eqStrip button[aria-pressed="true"] {
+  background: var(--ink) !important;
+  color: white !important;
+}
+.eqVectors code {
+  background: var(--paper);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font: 12px var(--mono);
+}
+.eqTable {
+  overflow: auto;
+}
+#eqTrace {
+  margin-top: 12px;
+  font: 13px var(--mono);
+}
+#eqTrace td {
+  color: inherit;
+}
+#eqPatch {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+#eqPatch pre {
+  overflow: auto;
+  padding: 9px;
+  margin: 5px 0;
+  font: 13px/1.5 var(--mono);
+}
+#eqPatch details {
+  margin-top: 12px;
+}
+@media (max-width: 1024px) {
+  .eqColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #eq textarea {
+    height: 178px;
+  }
+}
+@media (max-width: 540px) {
+  #eq button {
+    padding: 8px 9px;
+    font-size: 12px;
+  }
+  #eq .eqSettings strong {
+    width: 100%;
+  }
+  #eq textarea {
+    height: 155px;
+    font-size: 12px;
+  }
+  .eqFiles {
+    padding: 0 10px 9px;
+  }
+  .eqColumns .between {
+    padding: 8px 10px;
+    min-height: 50px;
+  }
+}
