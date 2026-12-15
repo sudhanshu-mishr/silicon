@@ -1,5 +1,26 @@
 # Silicon AI · Hardware workbench
 
+## RTL scan · v2.8 preview
+
+Open **RTL scan** or `#scan`, then **Run scan**. The example controller has a contradictory exit condition at line 9. Explore the input sequence that reaches state 2, click a source finding, and compare the proposed edit with the original under **Repair** and **PPA**. **Apply & rescan** changes only the scan editor. Undo restores the previous revision. **Tests → Open in My RTL → Run & verify** runs the generated SystemVerilog testbench and opens waveforms. A passing replay means the source agreed with its gate model for those vectors. The design can still contain a bug.
+
+Paste a module, upload a flat set of design files or import a copy from My RTL. Confirm the top, reset name and polarity. Save project persists inputs and settings in browser storage. Export report includes source files, vectors and observations. The browser runs Yosys and Icarus locally in workers with no external AI service.
+
+### Reachability and test generation
+
+- The scanner accepts a synthesizable subset with up to 32 data input bits, 32 register bits, 64 output bits and 3,500 mapped logic gates. Individual ports are limited to 32 bits. Use one direct rising-edge clock, synchronous reset or combinational logic. Leave the testbench out. The comparison engine's elaboration checks also apply.
+- Binary simulation assumes zero initial state, one reset edge with zero data, then unrestricted data with reset released. For at most 12 combined state and data bits and at most two million gate evaluations across the full domain, breadth-first search enumerates reachable states and all outgoing transitions. A state with only self-loops is a possible deadlock. Intentional terminal states and reserved encodings are valid design choices. Multi-state livelocks are outside this check. Larger supported designs use sampling and cannot establish unreachability.
+- The generator targets shortest paths to absorbing states and witnesses for rare output values, then prioritizes new output bit values, states and transitions. A fixed seed makes runs repeatable. Coverage measures zero and one observed separately per output bit. Even 100% leaves other functional behavior unchecked.
+- Inferred properties cover constant outputs, bounds, one-hot-or-zero and pairwise mutual exclusion. The generated testbench contains immediate assertions and output comparisons. Properties learned from a design can encode its defects. Review the assumptions before adopting them as requirements.
+
+### Repair and cost
+
+The scanner flags contradictory conditions, constant output assignments and register source locations for absorbing states. It tries up to eight local edits, rejecting incompatible interfaces, increased trap or unreachable counts and edits without observed output differences. A suggestion needs fewer absorbing states or a newly varying output and a successful Icarus replay against its own mapped trace. The score is a heuristic, with 30 points for replay, 25 for exhaustive search, 15 for reducing traps and up to 20 for retaining existing vector outputs. It is not a calibrated probability of correctness.
+
+Compare sampled output flips, generic logic levels and generic cells for the same input sequence. These proxies omit internal switching, glitches, routing and target libraries. With no suggested edit the table compares baseline and optimized mapping of the original source and reuses the same RTL output activity. Use **Verify** when an independent reference is available.
+
+Development checks after `npm ci` include `node --test tests/scout.cjs`, which exercises the controller, a combinational adder, a sampled active-low accumulator and rare-input coverage.
+
 ## Compare RTL · v2.7 preview
 
 Open **Verify** or the `#verify` link. Try **Compare outputs → Find repair → Apply & recheck → Replay original failure on repair**. In My RTL, click **Run & verify** to run the generated testbench and inspect its waveform. **Component bench** still opens the six v2.6 examples.

@@ -1,0 +1,343 @@
+#scan {
+  max-width: 1440px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+#scan .row {
+  flex-wrap: wrap;
+}
+#scan .card {
+  min-width: 0;
+}
+#scanOptions {
+  padding: 15px 19px;
+}
+#scanOptions label {
+  display: grid;
+  gap: 6px;
+  color: #53657a;
+  font-size: 12px;
+  font-weight: 600;
+}
+#scanOptions input,
+#scanOptions select {
+  width: 126px;
+  min-height: 37px;
+  background: #f6f8fb;
+  border: 1px solid #d9e1eb;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font: 13px var(--mono);
+  color: var(--ink);
+}
+#scanOptions #scanLimit {
+  width: 80px;
+}
+#scanRun {
+  align-self: end;
+  min-height: 39px;
+}
+.scanLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+#scan .scanEditor {
+  background: #102037;
+  color: white;
+  overflow: hidden;
+  border: 1px solid #20354b;
+}
+.scanEditor > .between {
+  background: #172c44;
+  padding: 14px 16px;
+}
+.scanEditor > .between:last-child {
+  font: 12px var(--mono);
+  color: #acbed2;
+}
+#scan .scanEditor :is(select, button) {
+  background: #203951;
+  color: #e1f1ff;
+  border-color: #41546a;
+  padding: 8px 10px;
+}
+#scanFile {
+  max-width: 56%;
+}
+.scanText {
+  display: flex;
+  height: 420px;
+}
+#scan .scanText :is(textarea, pre) {
+  padding: 16px 12px;
+  white-space: pre;
+  border: 0;
+  resize: none;
+  margin: 0;
+  font: 13px/22px var(--mono);
+  color: #e0f6ef;
+  background: transparent;
+  tab-size: 2;
+  box-shadow: none;
+}
+#scan .scanText pre {
+  overflow: hidden;
+  color: #7793ae;
+  border-right: 1px solid #284057;
+  min-width: 40px;
+  text-align: right;
+}
+#scan .scanText textarea {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border-radius: 0;
+}
+#scan .scanText textarea:focus {
+  outline: 1px solid #70bfc0;
+  outline-offset: -2px;
+}
+#scanCode::selection {
+  background: #776331;
+  color: #fff6c8;
+}
+.scanReport {
+  padding: 20px;
+  min-height: 525px;
+}
+#scanStatus {
+  font-size: 13px;
+  padding: 10px 12px;
+  background: #f2f5f9;
+  border-radius: 9px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+#scanStatus.success,
+#scan .scanPlus {
+  background: #e3f6ee;
+  color: #12634d;
+}
+#scanStatus.error,
+#scan .scanMinus,
+#scan .scanWarn {
+  background: #fff2e6;
+  color: #923e19;
+}
+#scanStatus.pending {
+  color: #5541a2;
+  background: #f1eefe;
+}
+#scanSummary:not(:empty) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+#scanSummary div {
+  padding: 12px;
+  border-radius: 10px;
+  background: #f5f7fa;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+#scanSummary strong {
+  font: 600 23px var(--mono);
+}
+#scanSummary small,
+.scanReport span {
+  font-size: 12px;
+  color: var(--gray);
+}
+#scanSummary progress {
+  max-width: 100%;
+  height: 10px;
+  accent-color: #167361;
+  width: 100%;
+}
+#scanTabs:not(:empty) {
+  display: flex;
+  gap: 5px;
+  margin: 16px 0;
+  background: #edf1f6;
+  padding: 4px;
+  border-radius: 10px;
+}
+#scanTabs button {
+  flex: 1;
+  justify-content: center;
+  background: transparent;
+  color: #506177;
+  border: 0;
+  padding: 8px;
+}
+#scanTabs button[aria-pressed="true"] {
+  color: #38288c;
+  background: white;
+  box-shadow: 0 1px 4px #2c195519;
+}
+#scanBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+  overflow-wrap: anywhere;
+}
+#scanBody h3 {
+  font-size: 14px;
+  margin-top: 6px;
+}
+#scanBody code,
+#scan .scanWarn {
+  padding: 10px;
+  border-radius: 8px;
+}
+#scanBody code {
+  display: block;
+  background: #f3f5f9;
+  white-space: pre-wrap;
+  font: 12px/1.5 var(--mono);
+}
+#scanIssues {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--gray);
+}
+#scanIssues button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  min-width: 0;
+  font-size: 12px;
+}
+#scan .scanTable {
+  overflow: auto;
+  max-height: 305px;
+}
+#scan .scanTable td {
+  font: 12px var(--mono);
+  white-space: nowrap;
+}
+#scan summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+#scan details p {
+  margin-top: 10px;
+}
+.scanEmpty {
+  text-align: center;
+  max-width: 310px;
+  margin: 70px auto 30px;
+}
+.scanEmpty svg {
+  width: 74px;
+  height: 74px;
+  padding: 16px;
+  background: #e8f6f2;
+  border-radius: 24px;
+  color: #196e62;
+  margin-bottom: 17px;
+}
+.scanEmpty p {
+  margin-top: 10px;
+}
+@media (max-width: 1080px) {
+  .scanLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scanText {
+    height: 290px;
+  }
+  .scanReport {
+    min-height: 0;
+  }
+  .scanEmpty {
+    margin: 20px auto;
+  }
+}
+@media (max-width: 690px) {
+  #scanOptions,
+  .scanReport {
+    padding: 12px;
+  }
+  #scan .row {
+    gap: 7px;
+  }
+  #scanOptions .row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  #scanOptions :is(input, select, #scanLimit),
+  #scanRun {
+    width: 100%;
+  }
+  #scan button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  #scanSummary div {
+    padding: 8px;
+  }
+  #scanSummary small {
+    font-size: 11px;
+  }
+  #scanTabs button {
+    padding: 8px 4px;
+  }
+  #scan .scanText :is(textarea, pre) {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .scanText {
+    height: 225px;
+  }
+  #scan .scanEditor > .between {
+    padding: 10px;
+  }
+  #scanFile {
+    max-width: 46%;
+  }
+}
+.scanPath {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  font: 13px var(--mono);
+  white-space: nowrap;
+}
+.scanPath b {
+  padding: 8px 10px;
+  background: #e7f2f3;
+  color: #116656;
+  border-radius: 8px;
+}
+.scanPath b:last-child {
+  background: #fff0e5;
+  color: #943c18;
+}
+.scanPath small {
+  color: #526778;
+}
+#scanTabs button:focus-visible {
+  outline: 2px solid #7253d3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #scanStatus.pending {
+    background: linear-gradient(110deg, #efecfa 28%, #ded5fa 50%, #efecfa 72%);
+    background-size: 250% 100%;
+    animation: scanWait 1.7s linear infinite;
+  }
+  @keyframes scanWait {
+    to {
+      background-position: 250% 0;
+    }
+  }
+}

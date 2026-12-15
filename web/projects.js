@@ -53,6 +53,7 @@ const Projects = (() => {
     });
   }
   const snapshot = () => ({
+    scan: ScoutUI.snapshot(),
     comparison: CompareRTL.snapshot(),
     bench: Bench.snapshot(),
     rtl: openRTL.snapshot(),
@@ -63,6 +64,7 @@ const Projects = (() => {
     explorer: Explorer.snapshot(),
   });
   function restore(p) {
+    ScoutUI.restore(p.scan);
     CompareRTL.restore(p.comparison);
     Bench.restore(p.bench);
     openRTL.restore(p.rtl);
@@ -255,6 +257,7 @@ const Projects = (() => {
       c.threshold +
       " " +
       Board.profiles[c.type].unit;
+    if (/scan rtl|rtl scan|unreachable|deadlock|reference.free/.test(q)) return {kind:"scout",message:"Explore one design for absorbing states, coverage and inferred assertions.",action:"Open RTL scan"};
     if (/equivalence|compare rtl|verify revisions/.test(q)) return {kind:"compare",message:"Load a reference and candidate in Verify to compare output behavior.",action:"Compare RTL"};
     const component = q.match(/\b(fifo|fsm|uart|spi|i[²2]c|risc[- ]?v|rv32i|addi)\b/);
     if (component && !/board|sensor|pcb|accelerator|firmware/.test(q)) {
@@ -355,6 +358,7 @@ const Projects = (() => {
     );
   }
   function execute(k, answer) {
+    if(k==="scout")return route("scout");
     if(k==="compare")return route("compare");
     if(k==="bench"){Bench.choose(answer.block);return route("bench")}
     if (k === "rtl" || k === "pcb") return route(k);
@@ -436,7 +440,7 @@ const Projects = (() => {
     };
     $("workspace").innerHTML = `<div id="projects">
  <div class="between"><div><h1>Projects</h1><p>Save a snapshot in this browser. Your files stay on this device.</p></div><div class="row"><button id="copyProject">Save a copy</button><button id="newProject" class="dark">+ New project</button></div></div>
- <section class="hero26"><div><div class="kicker">RTL VERIFICATION &nbsp; / &nbsp; 2.7</div><h2>Check what changed in your RTL</h2><p>Compare two revisions, replay a mismatch and review a repair before applying it.</p><div class="row"><button id="openBench">Compare RTL →</button><button id="openSources">My RTL</button></div></div>
+ <section class="hero26"><div><div class="kicker">SINGLE DESIGN &nbsp; / &nbsp; 2.8</div><h2>Find where your RTL gets stuck</h2><p>Explore reachable states, generate tests and review a proposed fix from one design.</p><div class="row"><button id="openBench">Open RTL scan →</button><button id="openSources">Compare revisions</button></div></div>
  <svg viewBox="0 0 370 164" aria-hidden="true"><g stroke="#76dfc0" stroke-width="1.3" fill="none">${Array.from({length:9},(_,i)=>`<path d="M0 ${18+i*16}h${30+i*5}L112 ${48+i*8}H258L310 ${18+i*16}h60" opacity="${0.25+i*.075}"/><circle cx="310" cy="${18+i*16}" r="2.5"/>`).join("")}</g><g transform="translate(184 82) rotate(45)" fill="#162e3d"><rect x="-56" y="-56" width="112" height="112" rx="15" stroke="#679b9f"/><rect x="-46" y="-46" width="92" height="92" rx="12" stroke="#9ae9bd"/><rect x="-36" y="-36" width="72" height="72" rx="10" fill="#c1f986"/></g><path d="M156 82h13V69h14v26h14V82h14" fill="none" stroke="#17333b" stroke-width="4"/></svg></section>
  <div role="status" id="projectError"></div>
  <div class="projectGrid"><div class="projectMain">
@@ -448,10 +452,10 @@ const Projects = (() => {
  <div id="nodeDetail"></div></section></div>
  <div class="projectSide"><div id="learning"></div><section class="card pad"><h2>Saved projects</h2><div id="savedList"></div></section>
  <section class="card pad"><label for="projectNotes">Engineering notes</label><textarea id="projectNotes" rows="5" maxlength="5000" placeholder="Record decisions, constraints or next steps…"></textarea>
- <details><summary>What gets saved?</summary><p>Save project keeps both RTL comparison revisions, Verify settings, optional repair preferences, your notes, RTL sources, board configuration, model and validation data, design briefs and firmware edits. Run results and live instrument readings are temporary. Save before switching or refreshing. Clearing this site's data removes local projects.</p></details></section></div></div></div>`;
+ <details><summary>What gets saved?</summary><p>Save project keeps the scan editor, both RTL comparison revisions, Verify settings, optional repair preferences, your notes, RTL sources, board configuration, model and validation data, design briefs and firmware edits. Run results and live instrument readings are temporary. Save before switching or refreshing. Clearing this site's data removes local projects.</p></details></section></div></div></div>`;
     $("projectError").textContent = problem;
-    $("openBench").onclick=()=>route("compare");
-    $("openSources").onclick=()=>route("rtl");
+    $("openBench").onclick=()=>route("scout");
+    $("openSources").onclick=()=>route("compare");
     learningPanel();
     for (const [id, key] of [
       ["projectName", "name"],
