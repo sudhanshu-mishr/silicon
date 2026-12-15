@@ -1,0 +1,407 @@
+#di {
+  max-width: 1460px;
+  margin: auto;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 14px;
+  color: #192d40;
+}
+#di .between,
+#di .row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#di h1 {
+  margin: 4px 0 0;
+  font-size: clamp(23px, 2.4vw, 31px);
+  letter-spacing: -0.04em;
+}
+#di h2 {
+  font-size: 19px;
+  margin: 9px 0;
+}
+#di p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #54657b;
+  margin: 10px 0 14px;
+}
+#di .kicker {
+  color: #516982;
+  letter-spacing: 0.12em;
+  font: 600 11px monospace;
+}
+#di button {
+  font-size: 13px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+#di button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+#di [hidden] {
+  display: none;
+}
+#di button svg,
+#di strong svg {
+  width: 16px;
+  vertical-align: middle;
+  margin-right: 3px;
+}
+.diCard,
+.diEditor {
+  background: white;
+  border: 1px solid #d9e2ea;
+  box-shadow: 0 3px 8px #162d4205;
+  border-radius: 16px;
+  min-width: 0;
+  overflow: hidden;
+}
+.diBrief,
+.diHelp {
+  padding: 14px 19px;
+}
+#di .diBrief label {
+  font-weight: 650;
+}
+#di form {
+  display: flex;
+  gap: 9px;
+  margin: 10px 0 2px;
+}
+#di input {
+  min-width: 0;
+  font: inherit;
+  border: 1px solid #cedae5;
+  background: #f7f9fb;
+  border-radius: 8px;
+  padding: 10px 13px;
+}
+#di form input {
+  flex: 1;
+}
+#di #diForm button {
+  background: #162d40;
+  color: #cafa9f;
+  padding: 10px 20px;
+}
+#di :is(#diHints, #diSamples) button {
+  background: #f1f5f8;
+  border: none;
+  margin: 1px 3px 1px 0;
+  box-shadow: none;
+  padding: 6px 9px;
+  color: #445c76;
+  font-size: 12px;
+}
+#di :is(#diHints, #diSamples) button:hover {
+  color: #5539c2;
+  background: #f1edff;
+}
+#diSpec,
+.diState {
+  font:
+    12px/1.6 ui-monospace,
+    monospace;
+  color: #4c6277;
+  overflow-wrap: anywhere;
+}
+#diSpec {
+  margin-top: 8px;
+}
+.diState {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#diStatus:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: #26a083;
+  border-radius: 50%;
+  margin: 0 9px;
+}
+#diStatus.running:before {
+  background: #7652d8;
+  animation: diPulse 1s infinite alternate;
+}
+@keyframes diPulse {
+  to {
+    opacity: 0.3;
+    box-shadow: 0 0 0 6px #d9ccff;
+  }
+}
+.diGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(350px, 1fr);
+  gap: 14px;
+}
+#di .diEditor {
+  background: #122234;
+  color: white;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+}
+#diFiles,
+#diTabs {
+  display: flex;
+  overflow: auto;
+  border-bottom: 1px solid #dfe6ec;
+}
+#diFiles {
+  background: #1b3045;
+  border-color: #354559;
+}
+#di :is(#diFiles, #diTabs) button {
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 14px;
+  color: #627286;
+  box-shadow: none;
+}
+#di #diTabs button {
+  flex: 1;
+  padding: 14px 7px;
+}
+#di #diTabs button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px #6346d0;
+  color: #5135b9;
+  background: #f6f5ff;
+}
+#di #diFiles button {
+  color: #b1c7d9;
+  font: 12px monospace;
+}
+#di #diFiles button[aria-pressed="true"] {
+  color: #c1f88b;
+  box-shadow: inset 0 2px #c1f88b;
+  background: #122234;
+}
+.diSource {
+  display: flex;
+  flex: 1;
+}
+#diCode,
+#diLines {
+  resize: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  white-space: pre;
+  min-width: 0;
+  height: clamp(288px, 35vh, 420px);
+  font:
+    13px/22px ui-monospace,
+    monospace;
+  color: #d3e9f7;
+  padding: 14px 12px;
+  margin: 0;
+  box-sizing: border-box;
+  tab-size: 2;
+}
+#diCode {
+  flex: 1;
+  outline-offset: -2px;
+}
+#diLines {
+  overflow: hidden;
+  color: #809ab0;
+  text-align: right;
+  border-right: 1px solid #2a3a50;
+  padding-bottom: 40px;
+}
+.diFoot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  background: #192e43;
+  flex-wrap: wrap;
+}
+#di .diFoot label {
+  margin-right: auto;
+  font-size: 12px;
+  color: #bacfdf;
+}
+#di .diFoot :is(input, button) {
+  background: #263e55;
+  border: 1px solid #405770;
+  color: white;
+  padding: 7px 10px;
+}
+#di #diSim {
+  color: #cafa9f;
+}
+#diLog {
+  max-height: 165px;
+  overflow: auto;
+  margin: 0;
+  padding: 12px 18px;
+  background: #0c1725;
+  color: #cdf2d0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#diPanel {
+  padding: 18px;
+  max-height: calc(clamp(288px, 35vh, 420px) + 50px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.diIntro {
+  text-align: center;
+  padding: 12px 3%;
+}
+.diIntro svg {
+  width: 100%;
+  max-width: 335px;
+  margin-bottom: 10px;
+}
+#di table {
+  width: 100%;
+  font-size: 13px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+#di :is(td, th) {
+  padding: 9px 6px;
+  text-align: right;
+}
+#di :is(td, th):first-child {
+  text-align: left;
+}
+#di .diWin td {
+  color: #126047;
+  background: #e2f8ec;
+  font-weight: 650;
+}
+#di summary {
+  cursor: pointer;
+  padding: 9px 0;
+  font-size: 13px;
+}
+.diBar {
+  display: grid;
+  grid-template-columns: 90px 1fr 24px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.diBar progress {
+  width: 100%;
+  accent-color: #5c47ce;
+}
+.diBranch {
+  margin-bottom: 10px;
+  border-left: 2px solid #ccdde6;
+  color: #7399aa;
+}
+.diBranch div {
+  display: flex;
+  align-items: center;
+  padding-left: 9px;
+}
+#di .diBranch button {
+  max-width: 95%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font: 12px monospace;
+}
+#di .diBranch div button {
+  border: 0;
+  background: none;
+  padding: 5px;
+  color: #5742ba;
+}
+#di .diBranch button[aria-pressed="true"] {
+  background: #e6f8f1;
+}
+#diReply:not(:empty) {
+  padding: 12px 0 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1010px) {
+  .diGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .diIntro svg {
+    max-width: 230px;
+  }
+}
+@media (max-width: 600px) {
+  #di .diBrief,
+  #di .diHelp,
+  #diPanel {
+    padding: 12px;
+  }
+  #diForm {
+    flex-direction: column;
+  }
+  #di :is(#diHints, #diSamples) button {
+    padding: 6px;
+    font-size: 11px;
+  }
+  #di :is(#diTabs, .diFoot) button {
+    padding: 9px 6px;
+    font-size: 12px;
+  }
+  #di :is(td, th) {
+    padding: 7px 4px;
+    font-size: 11px;
+  }
+  #diCode,
+  #diLines {
+    font-size: 12px;
+    padding: 10px 6px;
+  }
+  #di .diFoot input {
+    width: 62px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #diStatus.running:before {
+    animation: none;
+  }
+}
+#di #diText,
+#di #diFault {
+  background: #f7f9fb;
+  border: 1px solid #cedae5;
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  padding: 10px 12px;
+  min-width: 0;
+  resize: vertical;
+  flex: 1;
+  line-height: 1.4;
+}
+#di #diFault {
+  padding: 7px 8px;
+}
+#diStatus.warning:before {
+  background: #cd7216;
+}
+.diReport {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: #f3f6fa;
+  border-left: 3px solid #6645cd;
+  border-radius: 6px;
+}
+#di .diReport p {
+  margin: 5px 0;
+}
+@media (max-width: 600px) {
+  #di #diText {
+    min-height: 68px;
+  }
+}

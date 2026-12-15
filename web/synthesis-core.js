@@ -111,7 +111,7 @@ const SynthCore = (() => {
       "read_verilog -sv " + units.join(" "),
       "hierarchy -check -top " + top,
       "proc",
-      "flatten",
+      "flatten -noscopeinfo",
       "opt_clean",
       "check -assert",
       "tee -o rtl.json stat -json",

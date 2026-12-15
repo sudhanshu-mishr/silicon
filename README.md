@@ -1,5 +1,29 @@
 # Silicon AI · Hardware workbench
 
+## Design Intelligence · v2.9 preview
+
+Open **Design IDE** or `#ide`. Choose **Sensor max → Build & verify → Board → Try simulated fault**. On this example, changing the first comparator to addition (`s0→sum`) initially matches three fault hypotheses. A follow-up input of `0x1443c47f` isolates one. Click the match to inspect the instance. This exercise uses Icarus outputs and sends nothing to a device.
+
+### From a brief to a testbench
+
+- Try “Find the largest of four 8-bit sensor readings, prioritize speed”, “Sum six unsigned 6-bit inputs for low power” or “Build a 5-input 4-bit XOR with at most 30 cells”. Check the parsed specification before building. The controlled grammar covers unsigned combinational sum, min, max, XOR, AND and OR with 3–6 inputs of 2–8 bits. Sum wraps at the input width. Input 0 occupies the low bits of x.
+- Each brief generates serial, balanced and outside-in RTL. Yosys SAT checks each against a separate procedural reference. A proof applies to the parsed specification. Unproved designs and candidates above the cell cap cannot win. The objective minimizes generic cells, logic levels, average internal bit flips over a fixed 64-vector trace or the mean of the three metrics normalized to eligible maxima. Ties use cells, levels, then flips. These are proxies. Physical area, timing and power require target-specific implementation and measurement.
+- The winning layout gets five alternative operators per combination node. Icarus compares actual outputs across structured inputs and deterministic pseudorandom vectors. A learned scorer chooses the first test. The next test maximizes newly detected substitutions, then redundant tests are pruned. A separate run checks the compact SystemVerilog bench against the original. Review survivors in **Tests**. Full mutation coverage is limited to this fault family.
+- Import up to 32 flat files totaling 1 MiB. **Graph** links resolved modules and direct instantiations to source lines using a lightweight parser. Macros and generate constructs may be incomplete. Set the simulation top and use **Simulate** or send a copy to **My RTL** for waveforms. Architecture search and fault generation operate on supported briefs. Building replaces working files on success. Editing invalidates verification. Saving stores the brief and working files locally. Export the kit before editing to preserve evidence.
+- The local assistant uses rules and the current comparison, test results, simulation log and board observations. Ask “Lower power?” to compare the measured alternatives. No external AI service, API key or installation is required for the browser workflow.
+
+### Silicon Vector 1
+
+This custom 77-weight linear model learns the fraction of mutants exposed by each input using bit statistics and operation-specific features. Run `node training/challenge.cjs` with native Icarus and Node to reproduce `web/challenge.json`. The corpus digest covers simulated observations, including the held-out split. All examples are synthetic operator substitutions. No customer RTL or physical failure records are included.
+
+Across 504 layouts, 798,930 input–mutant comparisons produced 448,780 mismatches. Training used 31,806 input observations on three- to five-input layouts. On 12,438 observations across 126 held-out six-input layouts, the first ranked vector per layout exposed 2,099 of 3,150 substitutions (66.6%). Uniform random selection from each identical pool would expose about 1,599 in expectation (50.8%). This evaluates first-test selection within the generator family. It does not measure diagnosis accuracy on real hardware.
+
+### FPGA replay
+
+**Export kit** includes root RTL and testbench, evidence JSON with the simulated fault responses, and a separate fpga directory. Simulate only the fpga directory with top tb for accelerated UART checks. For hardware synthesize only its .v files with top board_top. Assign the correct clk (12 MHz), rx and tx pins and program the FPGA separately. The bridge expects 115200 baud, 8N1 and a compatible USB serial connection. Use a secure, Web Serial capable browser and select only the intended port. The browser reads a 32-bit RTL identifier before writing test inputs. This guards against accidental mix-ups, not malicious devices.
+
+The replay adds zero and all-ones guard vectors. On a mismatch, exact observed outputs narrow the candidate list. If ambiguous, up to four further probes maximize the number of remaining hypothesis pairs separated by the next input. The probe stops if the pool cannot discriminate further. A matching signature is a hypothesis. Unmodelled defects and transport errors may look identical. **Simulate UART**, **Try simulated fault** and physical board reports are labeled separately.
+
 ## RTL scan · v2.8 preview
 
 Open **RTL scan** or `#scan`, then **Run scan**. The example controller has a contradictory exit condition at line 9. Explore the input sequence that reaches state 2, click a source finding, and compare the proposed edit with the original under **Repair** and **PPA**. **Apply & rescan** changes only the scan editor. Undo restores the previous revision. **Tests → Open in My RTL → Run & verify** runs the generated SystemVerilog testbench and opens waveforms. A passing replay means the source agreed with its gate model for those vectors. The design can still contain a bug.
