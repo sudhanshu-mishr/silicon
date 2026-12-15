@@ -1,5 +1,27 @@
 # Silicon AI · Hardware workbench
 
+## RTL workspace · v2.4 preview
+
+Open **My RTL → Try two faults → Find repairs**. The example checks every pair of four-bit operands for sum and XOR. The original two modules fail 399 of 512 comparisons. Apply the passing pair to rerun the same bench. Undo restores both sources. Restore previous workspace returns to the editor state from before the example.
+
+### Uploaded designs and repair evidence
+
+Upload design files and a CHECK testbench, choose the bench as simulation top and run it. Diagnosis groups comparisons by signal, then traces up to 12 source paths using a lightweight Verilog parser. Several failing signals can share a cause. Macros, generate constructs, aliases and complex port expressions may hide paths. The separate Yosys graph is available after synthesis.
+
+The search tries up to 16 single edits and, if none passes, up to 12 nonoverlapping pairs ranked by combined corrected comparisons and regressions. It can cross file boundaries. A trial must preserve the ordered cycle, time, signal and expected values of every CHECK. Search stops scheduling trials after 30 seconds. The report highlights limited coverage, incomplete searches and multiple possible fixes. The result is test evidence, with no calibrated probability or formal proof. A changed input distribution or a missing assertion can change which patch looks best.
+
+**Historical examples.** The local nearest-neighbor model matches up to three tokens on each side of an operator with normalized identifiers. It generates additional edits and links back to the matched commit. Its 44 examples come from 22 fix-labelled commits across 18 files in verilog-axis, verilog-pcie, PicoRV32, CV32E40P and Ibex. These weak labels can include incidental edits. The original RTL and private user files are not sent to an AI service. No training API is required.
+
+Run `node training/evaluate-history.cjs` for leave-one-commit-out evaluation. Given a known location, the model offered changes for 28 of 44 contexts and recovered the historical replacement first in 19. This evaluates token recovery, not complete bug repair. For reproduction, use local Git checkouts at the repository revisions in web/history.json in the listed order, including verilog-ethernet which contributed zero surviving edits. Run `python training/history.py PATH1 PATH2 PATH3 PATH4 PATH5 PATH6`. The extractor stores context tokens, repository, commit and source path. The lab's cross-family graph network remains a separate experiment.
+
+### Engineering checks
+
+Choose a synthesizable top and exclude the testbench from the synthesis files. **Synthesize** exports a flattened Yosys graph with operators, directional connections, bit counts and source locations where available. Constants are omitted. A connection count is a count of linked cell pairs, not a count of physical wires.
+
+**FPGA timing → Map and route** runs Yosys and nextpnr locally for iCE40 UP5K SG48 or HX8K CT256. The report uses automatic pin placement and seed 1. It provides exploratory clock estimates without producing a programming file. No Fmax is claimed when there is no timed register path. The board power calculator requires supply voltage and two frequency/current measurements on the same device and workload. It interpolates total board input power within the measured range. It cannot derive power consumption from RTL alone.
+
+Developer checks run with `node --test tests/workbench.cjs` after installing the pinned dependencies.
+
 ## Cross-family Research Lab · v2.3 preview
 
 Open **Research Lab → Cross-family** and pick a family to exclude. **Train and compare** runs locally in a worker. **Continue training** adds new stimuli twice, replaying earlier cases. Each family has its own browser-local checkpoint. Export the checkpoint before clearing site data. **Replay with Icarus** recomputes all four sites for the selected seed and compares the resulting features. Download the instrumented block and testbench for inspection.

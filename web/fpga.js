@@ -138,6 +138,7 @@ const FPGA = (() => {
       "mapped.json": netlist,
     });
     const timing = JSON.parse(decode(out["timing.json"]));
+    if (d.analysisOnly) return { timing };
     const clocks = Object.values(timing.fmax || {});
     if (
       !clocks.length ||

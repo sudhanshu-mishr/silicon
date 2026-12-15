@@ -148,6 +148,7 @@ class Handler(BaseHTTPRequestHandler):
             "/inspect.js": "text/javascript",
             "/rtl.js": "text/javascript",
             "/rtl-core.js": "text/javascript",
+            "/history.json":"application/json",
             "/graph.js": "text/javascript",
             "/circuits.js": "text/javascript",
             "/graph-worker.js": "text/javascript",

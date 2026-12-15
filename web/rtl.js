@@ -1,4 +1,25 @@
 const openRTL = (() => {
+  const multi = {
+    "add.v":
+      "module add(input [3:0] a,b,output [3:0] y);\n assign y=a-b;\nendmodule\n",
+    "mix.v":
+      "module mix(input [3:0] a,b,output [3:0] y);\n assign y=a|b;\nendmodule\n",
+    "tb.sv": `module tb;
+reg [3:0] a,b;
+wire [3:0] sum,bits;
+add u0(a,b,sum);
+mix u1(a,b,bits);
+integer i;
+initial begin
+ for(i=0;i<256;i=i+1)begin
+  a=i>>4; b=i; #1;
+  $display("CHECK %0d %0d sum %0d %0d",i,$time,(a+b)&15,sum);
+  $display("CHECK %0d %0d bits %0d %0d",i,$time,a^b,bits);
+ end
+ $finish;
+end
+endmodule`,
+  };
   let files = { ...RTL.demo },
     active = "adder.v",
     sample = true,
@@ -136,14 +157,30 @@ const openRTL = (() => {
         return;
       }
       if (result?.bad.length) {
-        const route = Inspect.cone(root, result.bad[0].signal);
-        const label = document.createElement("p");
-        label.textContent = route.length
-          ? "First mismatch · possible drivers in source order. Select a step to inspect it."
-          : "No static path for this check label. Try a repair search across instantiated modules.";
-        box.append(label);
-        for (const d of route.slice(0, 12))
-          jump(box, d, d.label + " · " + d.file + ":" + d.line);
+        const groups = Inspect.diagnose(root, result.bad);
+        const summary = document.createElement("p");
+        summary.textContent =
+          result.bad.length +
+          " failed comparisons · " +
+          new Set(result.bad.map((c) => c.signal)).size +
+          " affected signals. Shared logic can cause several failures. Showing up to 12 paths.";
+        box.append(summary);
+        for (const { signal, count, route } of groups) {
+          const block = document.createElement("details"),
+            heading = document.createElement("summary");
+          heading.textContent =
+            signal +
+            " · " +
+            count +
+            " failures · " +
+            (route.length
+              ? route.length + " driver steps"
+              : "no recognized source path");
+          block.append(heading);
+          for (const d of route.slice(0, 12))
+            jump(block, d, d.label + " · " + d.file + ":" + d.line);
+          box.append(block);
+        }
       }
       if (result?.study) {
         const { results, repair, total } = result.study;
@@ -169,7 +206,21 @@ const openRTL = (() => {
           ? "Candidates match the existing tests. Review the change and add independent cases before trusting it."
           : "Survivors may indicate missing checks or equivalent logic. Add a case that distinguishes the edit and run again.";
         box.append(title, desc);
-        for (const e of results) {
+        if (repair) {
+          const info = Inspect.evidence(result.study, result.checks),
+            note = document.createElement("p");
+          note.textContent =
+            info.state +
+            " · " +
+            info.cases +
+            " cycle/time points. Search covers up to 16 single edits and 12 pairs. A test match is not proof of equivalence.";
+          box.append(note);
+        }
+        for (const e of [...results].sort(
+          (a, b) =>
+            Number(b.verdict === "Candidate") -
+            Number(a.verdict === "Candidate"),
+        )) {
           const row = document.createElement("div");
           row.className = "row trialRow";
           jump(row, e, e.file + ":" + e.line + " · " + e.module);
@@ -177,7 +228,9 @@ const openRTL = (() => {
           change.textContent = e.from + " → " + (e.to || "(remove)");
           if (e.pair)
             change.textContent +=
-              "  +  line " +
+              "  +  " +
+              e.pair.file +
+              ":" +
               e.pair.line +
               " · " +
               e.pair.from +
@@ -205,13 +258,28 @@ const openRTL = (() => {
                 ? " · bundled model preference"
                 : "");
           row.append(change, status);
+          for (const edit of [e, e.pair]) {
+            if (!edit?.learned) continue;
+            const q = edit.learned,
+              ref = document.createElement("a");
+            ref.textContent =
+              "Historical edit · " +
+              q.context +
+              " context tokens · " +
+              q.support +
+              " commit(s)";
+            ref.href = "https://github.com/" + q.repo + "/commit/" + q.sha;
+            ref.target = "_blank";
+            ref.rel = "noopener noreferrer";
+            row.append(ref);
+          }
           if (e.verdict === "Candidate") {
             const apply = document.createElement("button");
             apply.textContent = "Apply & rerun";
             apply.className = "action";
             apply.onclick = () => {
               const next = Inspect.apply(files, e);
-              undo = { file: e.file, before: files[e.file] };
+              undo = { file: e.file, before: { ...files } };
               files = next;
               sample = false;
               active = e.file;
@@ -247,6 +315,12 @@ const openRTL = (() => {
         : null;
       if (id !== job) return;
       const history = Intelligence.memory();
+      const upstream = baseline.bad.length
+        ? await fetch("./history.json")
+            .then((r) => r.json())
+            .catch(() => null)
+        : null;
+      if (id !== job) return;
       baseline.study = await Inspect.experiment(
         files,
         root,
@@ -263,6 +337,7 @@ const openRTL = (() => {
         },
         ranker?.models,
         (changes) => Intelligence.teachOrder(history, baseline, changes),
+        upstream?.rows || [],
       );
       if (id === job) {
         const cases = Intelligence.repairRows(baseline, baseline.study);
@@ -640,6 +715,7 @@ const openRTL = (() => {
  <div class="card bar" id="rtlActions"><label>Top module &nbsp;<input id="rtlTop" list="rtlMods" placeholder="Auto" autocomplete="off"></label><datalist id="rtlMods"></datalist>
  <label><input type="checkbox" id="rtlDump"> Auto VCD</label><div class="grow"></div>
  <button id="rtlStop" hidden>Stop</button><button id="rtlCompile">Compile</button><button id="rtlRun" class="action">▶ &nbsp; Run &amp; verify</button></div>
+ <div class="card pad" id="rtlDesk"><div class="between"><h2>Engineering checks</h2><button id="twoFaults">Try two faults</button></div><div class="row"><button id="goRepair">01 · Diagnose</button><button id="goGraph">02 · Synthesize &amp; inspect</button><button id="goTiming">03 · FPGA timing</button></div><p>Run a CHECK testbench to compare repairs. Select design files separately for synthesis and routing.</p></div>
  <details class="card pad" id="inspector"><summary>Design analysis and repair</summary><div class="row"><div class="grow"></div><button id="genPanel">Generate testbench</button><button id="mapPanel">Architecture</button><button id="tryEdits" class="dark"></button><button id="undoEdit">Undo repair</button></div><p id="analysisNote" role="status"></p><div id="analysis"></div></details>
  <div class="grid"><div class="card"><div class="bar"><span id="rtlKind"></span><select aria-label="Source file" id="rtlFile"></select><div class="grow"></div><button id="rtlAdd">+ New</button><button id="rtlSave">Save</button><button id="rtlRemove">Remove</button></div>
  <div id="rtlEdit"><pre id="rtlLines"></pre><textarea id="rtlCode" wrap="off" aria-label="RTL editor" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="Drop files here or create a source file"></textarea></div></div>
@@ -685,9 +761,28 @@ const openRTL = (() => {
         toolsPanel();
       };
     }
+    $("twoFaults").onclick = () => {
+      if (backup) return alert("Restore the previous workspace first.");
+      show({ ...multi });
+      run(false);
+    };
+    $("goRepair").onclick = () => {
+      $("inspector").open = true;
+      $("inspector").scrollIntoView({ block: "center" });
+      if (!result?.bad?.length) {
+        tool = "map";
+        toolsPanel();
+      }
+    };
+    $("goGraph").onclick = () =>
+      $("rtlSynth").scrollIntoView({ block: "start" });
+    $("goTiming").onclick = () => {
+      $("devicePanel").open = true;
+      $("devicePanel").scrollIntoView({ block: "center" });
+    };
     $("tryEdits").onclick = study;
     $("undoEdit").onclick = () => {
-      files[undo.file] = undo.before;
+      files = undo.before;
       active = undo.file;
       undo = null;
       refresh(false);
@@ -748,6 +843,7 @@ const openRTL = (() => {
         .map((_, i) => i + 1)
         .join("\n");
       reset();
+      Synthesis.invalidate();
       if (!$("synTop").value) Synthesis.rtl(files);
       else {
         if ($("synRun").disabled) $("synStop").click();

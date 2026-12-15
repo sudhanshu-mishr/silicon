@@ -140,6 +140,7 @@ async function load(k, page = "wave") {
   }
 }
 function draw() {
+  Synthesis.invalidate();
   LabUI.stop();
   MLStudio.stop();
   PCB.pause();

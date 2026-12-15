@@ -4,6 +4,100 @@ const SynthCore = (() => {
     baseline: "techmap; opt_clean",
     optimized: "opt -full; wreduce; opt -full; techmap; opt -full",
   };
+  function graph(module) {
+    const nodes = [],
+      drivers = new Map(),
+      edges = [],
+      pins = [];
+    const add = (name, type, source) => nodes.push({ name, type, source }) - 1;
+    const link = (id, dir, bits) => {
+      for (const bit of bits)
+        if (typeof bit === "number") {
+          if (dir === "output") drivers.set(bit, id);
+          else pins.push([bit, id]);
+        }
+    };
+    for (const [name, p] of Object.entries(module.ports)) {
+      link(
+        add(name, p.direction, ""),
+        p.direction === "input" ? "output" : "input",
+        p.bits,
+      );
+    }
+    for (const [name, c] of Object.entries(module.cells)) {
+      const id = add(name, c.type, c.attributes?.src || "");
+      for (const [port, bits] of Object.entries(c.connections))
+        link(id, c.port_directions?.[port], bits);
+    }
+    const counts = new Map();
+    for (const [bit, to] of pins) {
+      if (!drivers.has(bit)) continue;
+      const from = drivers.get(bit),
+        key = from + ":" + to;
+      if (!counts.has(key)) {
+        const edge = { from, to, bits: 0 };
+        edges.push(edge);
+        counts.set(key, edge);
+      }
+      counts.get(key).bits++;
+    }
+    return { nodes, edges };
+  }
+  function deviceJob(job, target, mhz) {
+    script(job.top, job.units);
+    if (
+      !["up5k", "hx8k"].includes(target) ||
+      !Number.isFinite(mhz) ||
+      mhz < 1 ||
+      mhz > 100
+    )
+      throw Error("Choose a device and 1–100 MHz.");
+    const up = target === "up5k";
+    return {
+      target,
+      mhz,
+      files: job.files,
+      command:
+        "read_verilog -sv " +
+        job.units.join(" ") +
+        "; synth_ice40 -top " +
+        job.top +
+        " -noabc9 -device " +
+        (up ? "u -dsp" : "hx") +
+        " -json mapped.json; check -assert; tee -o stats.json stat -json",
+      route: [
+        "--" + target,
+        "--package",
+        up ? "sg48" : "ct256",
+        "--json",
+        "mapped.json",
+        "--freq",
+        String(mhz),
+        "--report",
+        "timing.json",
+        "--seed",
+        "1",
+        "--timing-allow-fail",
+        "--pcf-allow-unconstrained",
+      ],
+    };
+  }
+  function power(mhz, low, high, idle, loaded, volts) {
+    if (
+      ![mhz, low, high, idle, loaded, volts].every(Number.isFinite) ||
+      low <= 0 ||
+      low >= high ||
+      idle < 0 ||
+      loaded < idle ||
+      volts <= 0 ||
+      mhz < low ||
+      mhz > high
+    )
+      throw Error(
+        "Use two increasing frequencies bracketing the target, nondecreasing currents and a positive voltage.",
+      );
+    return volts * (idle + ((loaded - idle) * (mhz - low)) / (high - low));
+  }
   function script(top, units) {
     if (
       !/^[a-zA-Z_]\w*$/.test(top) ||
@@ -35,8 +129,11 @@ const SynthCore = (() => {
       );
     return cmds.join("; ");
   }
-  async function run(yosys, { files, top, units }) {
-    const command = script(top, units);
+  async function run(yosys, { files, top, units, extract = false }) {
+    const command = script(top, units).replace(
+      "tee -o rtl.json",
+      extract ? "write_json graph.json; tee -o rtl.json" : "tee -o rtl.json",
+    );
     const decoder = new TextDecoder();
     let tail = "",
       warnings = "";
@@ -87,6 +184,7 @@ const SynthCore = (() => {
     const before = summarize("baseline"),
       after = summarize("optimized");
     return {
+      graph: extract ? graph(stat("graph").modules[top]) : undefined,
       version: rtl.creator,
       top,
       units,
@@ -100,6 +198,6 @@ const SynthCore = (() => {
       warnings: warnings.trim(),
     };
   }
-  return { run, script };
+  return { run, script, graph, deviceJob, power };
 })();
 if (typeof module !== "undefined") module.exports = SynthCore;

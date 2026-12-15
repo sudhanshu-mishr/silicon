@@ -1,4 +1,180 @@
 const Synthesis = (() => {
+  let routing, deadline;
+  function invalidate() {
+    routing?.terminate();
+    routing = null;
+    clearTimeout(deadline);
+    if ($("deviceOut")) {
+      $("deviceOut").replaceChildren();
+      $("deviceRun").hidden = false;
+      $("deviceStop").hidden = true;
+    }
+  }
+  function displayGraph(g) {
+    const block = document.createElement("details");
+    block.open = true;
+    block.innerHTML =
+      "<summary>Elaborated graph · " +
+      g.nodes.length +
+      " nodes · " +
+      g.edges.length +
+      ' connections</summary><p>Flattened Yosys operators and ports before generic mapping. Select a node to trace its immediate neighbors. Constants are omitted.</p><div class="row"><select aria-label="Graph node" style="max-width:100%"></select><button>Export graph</button></div><div class="synScroll"></div>';
+    const pick = block.querySelector("select"),
+      out = block.lastElementChild;
+    const label = (i) => g.nodes[i].type + " · " + g.nodes[i].name;
+    const options = new Set(g.nodes.slice(0, 500).map((_, i) => i));
+    function draw(id) {
+      if (!options.has(id)) {
+        pick.add(new Option(label(id), id));
+        options.add(id);
+      }
+      pick.value = String(id);
+      out.replaceChildren();
+      const loc = document.createElement("p");
+      loc.textContent = g.nodes[id].source;
+      out.append(loc);
+      for (const side of ["to", "from"]) {
+        const links = g.edges.filter((e) => e[side] === id);
+        const wrap = document.createElement("div");
+        wrap.className = "row";
+        const head = document.createElement("strong");
+        head.textContent =
+          (side === "to" ? "Drivers" : "Loads") + " · " + links.length;
+        wrap.append(head);
+        for (const e of links.slice(0, 32)) {
+          const k = side === "to" ? e.from : e.to,
+            button = document.createElement("button");
+          button.textContent = label(k) + " · " + e.bits + "b";
+          button.onclick = () => draw(k);
+          wrap.append(button);
+        }
+        out.append(wrap);
+      }
+    }
+    for (const i of options) pick.add(new Option(label(i), i));
+    if (g.nodes.length > 500)
+      block
+        .querySelector("p")
+        .append(
+          " Showing the first 500 nodes and up to 32 neighbors per direction. Export for all edges.",
+        );
+    pick.onchange = () => draw(+pick.value);
+    if (g.nodes.length)
+      draw(
+        Math.max(
+          0,
+          g.nodes.findIndex((n) => n.type === "output"),
+        ),
+      );
+    block.querySelector("button").onclick = () =>
+      saveLab("rtl-graph.json", JSON.stringify(g, null, 2));
+    $("synDetail").prepend(block);
+  }
+  function devices(box, job) {
+    const panel = document.createElement("details");
+    panel.className = "card pad syn";
+    panel.id = "devicePanel";
+    panel.innerHTML = `<summary>FPGA timing and board power</summary>
+    <p>Uses the synthesis top and selected files above. Choose a clocked design. nextpnr assigns unconstrained pins for exploration only.</p>
+    <div class="row"><label>Device <select id="deviceType"><option value="up5k">iCE40 UP5K · SG48</option><option value="hx8k">iCE40 HX8K · CT256</option></select></label><label>Target MHz <input type="number" id="deviceFreq" min="1" max="100" value="12"></label><button id="deviceRun" class="dark">Map and route</button><button id="deviceStop" hidden>Stop routing</button></div>
+    <p id="deviceOut" role="status"></p>
+    <details><summary>Estimate power from board measurements</summary>
+    <p>Enter two measured currents at different clocks for this same design, device, supply and workload. Linear interpolation estimates input power at the target frequency. It includes board overhead and cannot predict chip power from RTL alone.</p>
+    <div id="powerInputs" class="row">${["Supply V", "Low MHz", "Low mA", "High MHz", "High mA"].map((t) => "<label>" + t + ' <input type="number" min="0" step="any" style="width:85px"></label>').join("")}</div><button id="boardCalc">Estimate board power</button><p id="powerOut" role="status"></p></details>`;
+    box.append(panel);
+    const out = $("deviceOut"),
+      freq = () => Number($("deviceFreq").value);
+    $("boardCalc").onclick = () => {
+      const fields = [...$("powerInputs").querySelectorAll("input")];
+      try {
+        const [v, l, a, h, b] = fields.map((x) => x.valueAsNumber);
+        $("powerOut").textContent =
+          $("deviceType").value.toUpperCase() +
+          " · " +
+          SynthCore.power(freq(), l, h, a, b, v).toFixed(2) +
+          " mW at " +
+          freq() +
+          " MHz · interpolated";
+      } catch (e) {
+        $("powerOut").textContent = e.message;
+      }
+    };
+    panel.oninput = (e) => {
+      $("powerOut").textContent = "";
+      if (!e.target.closest("#powerInputs")) invalidate();
+    };
+    $("synOptions").oninput = () => {
+      invalidate();
+      $("powerOut").textContent = "";
+    };
+    $("deviceStop").onclick = invalidate;
+    $("deviceRun").onclick = () => {
+      invalidate();
+      try {
+        const design = job()[0],
+          target = $("deviceType").value,
+          mhz = freq();
+        SynthCore.deviceJob(design, target, mhz);
+        const w = (routing = new Worker("./fpga-worker.js"));
+        $("deviceRun").hidden = true;
+        $("deviceStop").hidden = false;
+        out.textContent = "Mapping design with Yosys…";
+        const end = (msg) => {
+          if (w !== routing) return;
+          invalidate();
+          out.textContent = msg;
+        };
+        deadline = setTimeout(
+          () => end("Routing timed out. Try a smaller design."),
+          180000,
+        );
+        w.onerror = (e) => end(e.message || "Routing worker failed.");
+        w.onmessage = ({ data: d }) => {
+          if (w !== routing) return;
+          if (d.error) return end(d.error);
+          if (d.progress) return (out.textContent = d.progress);
+          const clocks = Object.entries(d.timing.fmax || {});
+          end(
+            design.top +
+              " · " +
+              target +
+              " · " +
+              d.use.lut +
+              " LUTs · " +
+              d.use.ff +
+              " FFs · " +
+              (clocks.length
+                ? clocks
+                    .map(
+                      ([name, c]) =>
+                        name +
+                        " · " +
+                        c.achieved.toFixed(2) +
+                        " MHz estimated · " +
+                        (c.achieved >= mhz ? "meets" : "misses") +
+                        " " +
+                        mhz +
+                        " MHz",
+                    )
+                    .join(" / ")
+                : "No timed register path found."),
+          );
+          const save = document.createElement("button");
+          save.textContent = "Export timing";
+          save.onclick = () =>
+            saveLab(
+              "timing.json",
+              JSON.stringify({ target, mhz, top: design.top, ...d }, null, 2),
+            );
+          out.append(" ", save);
+        };
+        w.postMessage({ analysis: { job: design, target, mhz } });
+      } catch (e) {
+        invalidate();
+        out.textContent = e.message;
+      }
+    };
+  }
   let worker, timer;
   const records = [];
   function stop() {
@@ -105,6 +281,7 @@ const Synthesis = (() => {
               esc(r.warnings) +
               "</pre></details>"
             : "");
+        if (r.graph) displayGraph(r.graph);
       };
       data
         .querySelectorAll("button")
@@ -196,23 +373,21 @@ const Synthesis = (() => {
     const box = $("rtlSynth");
     if (!box) return;
     const mods = RTL.modules(files).filter((m) => m.score !== 2);
-    const opts = show(
-      box,
-      () => {
-        const units = [...opts.querySelectorAll("input:checked")].map(
-          (x) => x.value,
-        );
-        const top = $("synTop").value.trim();
-        const design = Object.fromEntries(
-          Object.entries(files).filter(
-            ([k]) => !/[.]s?v$/.test(k) || units.includes(k),
-          ),
-        );
-        RTL.validate(design);
-        return [{ files: design, top, units, label: top }];
-      },
-      "My RTL",
-    );
+    invalidate();
+    const job = () => {
+      const units = [...opts.querySelectorAll("input:checked")].map(
+        (x) => x.value,
+      );
+      const top = $("synTop").value.trim();
+      const design = Object.fromEntries(
+        Object.entries(files).filter(
+          ([k]) => !/[.]s?v$/.test(k) || units.includes(k),
+        ),
+      );
+      RTL.validate(design);
+      return [{ files: design, top, units, label: top, extract: true }];
+    };
+    const opts = show(box, job, "My RTL");
     opts.innerHTML =
       '<div class="row"><label>Design top <input id="synTop" placeholder="module" list="synList"></label><datalist id="synList"></datalist><span>Design files</span></div><p>Exclude testbenches. Headers and memory files are included automatically. Use synthesizable Verilog or the supported SystemVerilog subset.</p>';
     $("synList").replaceChildren(
@@ -231,6 +406,7 @@ const Synthesis = (() => {
       label.append(cb, " " + k);
       opts.firstChild.append(label);
     }
+    devices(box, job);
   }
   function array(box, m, index, n, bits) {
     const opts = show(
@@ -291,5 +467,5 @@ const Synthesis = (() => {
     opts.innerHTML =
       "<p>Maps the classifier, parameter memories, control and activation banks. Large ROMs can require substantial memory. Results include auxiliary arithmetic.</p>";
   }
-  return { stop, rtl, array, metrics, dense };
+  return { invalidate, stop, rtl, array, metrics, dense };
 })();

@@ -1,4 +1,4 @@
-importScripts("fpga-rtl.js", "fpga.js");
+importScripts("rtl-core.js", "synthesis-core.js", "fpga-rtl.js", "fpga.js");
 const nativeFetch = self.fetch.bind(self);
 let db;
 self.fetch = async (url, options) => {
@@ -34,6 +34,24 @@ self.fetch = async (url, options) => {
 };
 self.onmessage = async ({ data }) => {
   try {
+    if (data.analysis) {
+      const { job, target, mhz } = data.analysis;
+      RTL.validate(job.files);
+      const d = SynthCore.deviceJob(job, target, mhz);
+      const { runYosys } = await import("./yosys/bundle.js");
+      const { netlist, use, gaps } = await FPGA.map(runYosys, d);
+      if (gaps.length) throw Error("Over capacity: " + gaps.join(", "));
+      db = FPGA.boards[target].db;
+      self.postMessage({ progress: "Routing " + target + "…" });
+      const tools = await import("./pnr/bundle.js");
+      const { timing } = await FPGA.route(
+        tools,
+        { ...d, pcf: "", analysisOnly: true },
+        netlist,
+      );
+      self.postMessage({ timing, use });
+      return;
+    }
     const { jobs, netlist } = data;
     if (netlist) {
       const d = jobs[0];

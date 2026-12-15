@@ -367,7 +367,90 @@ const Inspect = (() => {
     );
   }
 
-  function edits(files, root, route, predictions = {}) {
+  // Nearest token contexts, with support counted once per upstream commit.
+  function proposals(body, rows) {
+    const tokens = Array.from(
+      body.matchAll(
+        /\d+'[sS]?[bBdDhHoO][\w?]+|\w+|==|!=|<=|>=|&&|\|\||>>|<<|[^\s]/g,
+      ),
+    );
+    const norm = (t) =>
+      /^\d+$/.test(t)
+        ? "num"
+        : /^[a-zA-Z_]\w*$/.test(t) &&
+            !["if", "else", "assign", "case", "wire"].includes(t)
+          ? "id"
+          : t;
+    const ids = tokens.map((t) => norm(t[0])),
+      groups = new Map();
+    for (const [repo, sha, file, a, b, left, right] of rows) {
+      if (!groups.has(a)) groups.set(a, []);
+      groups.get(a).push({ repo, sha, file, b, left, right });
+    }
+    const out = [];
+    for (let i = 0; i < tokens.length && out.length < 256; i++) {
+      const t = tokens[i];
+      for (const a of ids[i] === "id" &&
+      ["(", "=", "&&", "||", "?"].includes(ids[i - 1])
+        ? [""]
+        : [t[0]]) {
+        if (!groups.has(a)) continue;
+        const choices = new Map();
+        for (const { repo, sha, file, b, left, right } of groups.get(a)) {
+          let match = 0;
+          for (let j = 1; j <= left.length && left.at(-j) === ids[i - j]; j++)
+            match++;
+          for (
+            let j = 0;
+            j < right.length && right[j] === ids[i + Number(!!a) + j];
+            j++
+          )
+            match++;
+          if (match < (a ? 2 : 4)) continue;
+          const c = choices.get(b) || {
+            index: t.index,
+            from: a,
+            to: b,
+            context: 0,
+            commits: new Set(),
+          };
+          if (c.context < match)
+            Object.assign(c, { context: match, repo, sha, file });
+          c.commits.add(sha);
+          choices.set(b, c);
+        }
+        for (const { commits, ...c } of choices.values())
+          out.push({ ...c, support: commits.size });
+      }
+    }
+    return out.sort((a, b) => b.context - a.context || b.support - a.support);
+  }
+  function diagnose(root, bad) {
+    const counts = new Map();
+    for (const { signal } of bad)
+      counts.set(signal, (counts.get(signal) || 0) + 1);
+    return [...counts]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 12)
+      .map(([signal, count]) => ({ signal, count, route: cone(root, signal) }));
+  }
+  function evidence(study, checks) {
+    const viable = study.results.filter((x) => x.verdict === "Candidate");
+    const complete = study.results.length === study.total;
+    const cases = new Set(checks.map((x) => x.cycle + "@" + x.time)).size;
+    const state = !complete
+      ? "Search incomplete"
+      : !viable.length
+        ? "No passing repair"
+        : viable.length > 1
+          ? "Ambiguous repairs"
+          : cases < 4
+            ? "Limited test coverage"
+            : "One passing repair in the tested set";
+    return { state, cases, complete, passing: viable.length };
+  }
+
+  function edits(files, root, route, predictions = {}, history = []) {
     const list = [];
     const modules = new Set(
       tree(root)
@@ -383,7 +466,7 @@ const Inspect = (() => {
       )
         continue;
       const raw = files[m.file];
-      function add(index, from, to, reason) {
+      function add(index, from, to, reason, learned) {
         const p = m.offset + index,
           at = m.start + p,
           loc = m.loc(p);
@@ -395,12 +478,16 @@ const Inspect = (() => {
           from,
           to,
           reason,
+          learned,
           preferred: predictions[from] === to,
           score: route.some((d) => d.file === m.file && d.line === loc.line)
             ? 1
             : 0,
         });
       }
+      if (history.length)
+        for (const q of proposals(m.body, history))
+          add(q.index, q.from, q.to, "Historical token match", q);
       for (const x of m.body.matchAll(/\bif\s*\(\s*(!?)(\w+)\s*\)/g)) {
         const old = x[1] + x[2];
         add(
@@ -442,11 +529,20 @@ const Inspect = (() => {
           "Flip bit",
         );
     }
+    const unique = new Set();
     return list
       .sort(
         (a, b) =>
-          b.score - a.score || Number(b.preferred) - Number(a.preferred),
+          b.score - a.score ||
+          Number(b.preferred) - Number(a.preferred) ||
+          (b.learned?.context || 0) - (a.learned?.context || 0),
       )
+      .filter((v) => {
+        const key = JSON.stringify([v.file, v.at, v.from, v.to]);
+        if (unique.has(key)) return false;
+        unique.add(key);
+        return true;
+      })
       .slice(0, 16);
   }
   function apply(files, e) {
@@ -468,12 +564,19 @@ const Inspect = (() => {
     progress,
     models,
     order,
+    history = [],
   ) {
     const repair = baseline.status === "Failed";
     if (!baseline.checks.length || !(repair || baseline.status === "Passed"))
       throw Error("Run a bench with CHECK comparisons first.");
-    const route = cone(root, baseline.bad[0]?.signal);
-    const pool = edits(files, root, route, predict(baseline.bad, models));
+    const route = diagnose(root, baseline.bad).flatMap((s) => s.route);
+    const pool = edits(
+      files,
+      root,
+      route,
+      predict(baseline.bad, models),
+      repair ? history : [],
+    );
     const changes = repair && order ? order(pool) : pool;
     if (!changes.length)
       throw Error(
@@ -509,6 +612,11 @@ const Inspect = (() => {
               : "Detected";
       results.push({
         ...change,
+        fixed: same
+          ? baseline.checks.flatMap((x, i) =>
+              !x.ok && trial.checks[i].ok ? [i] : [],
+            )
+          : [],
         verdict,
         matched: trial.checks.length - trial.bad.length,
         regressions: same
@@ -526,21 +634,60 @@ const Inspect = (() => {
           .sort(
             (a, b) => a.regressions - b.regressions || b.matched - a.matched,
           );
-        const seen = new Set();
+        const seen = new Set(),
+          pairs = [];
         for (const first of ranked)
           for (const second of ranked) {
-            if (queue.length >= changes.length + 12) break;
-            if (first.file !== second.file) continue;
-            const [a, b] = [first, second].sort((x, y) => x.at - y.at);
-            const id = JSON.stringify([a.file, a.at, a.to, b.at, b.to]);
-            if (a.at + a.from.length > b.at || seen.has(id)) continue;
+            if (first === second) continue;
+            const [a, b] = [first, second].sort(
+              (x, y) => x.file.localeCompare(y.file) || x.at - y.at,
+            );
+            const id = JSON.stringify([
+              a.file,
+              a.at,
+              a.from,
+              a.to,
+              b.file,
+              b.at,
+              b.from,
+              b.to,
+            ]);
+            if (
+              (a.file === b.file &&
+                (a.at === b.at || a.at + a.from.length > b.at)) ||
+              seen.has(id)
+            )
+              continue;
             seen.add(id);
-            queue.push({ ...a, pair: b });
+            pairs.push({
+              ...a,
+              pair: b,
+              coverage: new Set([...a.fixed, ...b.fixed]).size,
+              penalty: a.regressions + b.regressions,
+            });
           }
+        queue.push(
+          ...pairs
+            .sort((a, b) => b.coverage - a.coverage || a.penalty - b.penalty)
+            .slice(0, 12),
+        );
       }
     }
     return { repair, results, total: queue.length };
   }
-  return { predict, parse, tree, cone, bench, ops, edits, apply, experiment };
+  return {
+    proposals,
+    diagnose,
+    evidence,
+    predict,
+    parse,
+    tree,
+    cone,
+    bench,
+    ops,
+    edits,
+    apply,
+    experiment,
+  };
 })();
 if (typeof module !== "undefined") module.exports = Inspect;
