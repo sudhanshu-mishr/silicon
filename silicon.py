@@ -158,6 +158,8 @@ class Handler(BaseHTTPRequestHandler):
             "/compare-ui.js": "text/javascript",
             "/equivalence-worker.js": "text/javascript",
             "/compare.css": "text/css",
+            "/wave-rank.js": "text/javascript",
+            "/wave-model.json": "application/json",
             "/diagnosis.js": "text/javascript",
             "/diagnosis-ui.js": "text/javascript",
             "/diagnosis-worker.js": "text/javascript",

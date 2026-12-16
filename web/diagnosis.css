@@ -145,3 +145,29 @@
     width: 100%;
   }
 }
+#dg .dgBars {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+  align-items: end;
+  margin: 18px 0;
+  text-align: center;
+  font: 12px var(--mono);
+}
+#dg .dgBars div div {
+  background: #6751d9;
+  border-radius: 5px 5px 1px 1px;
+  margin: 5px 0;
+}
+#dgFormal input {
+  max-width: 100%;
+}
+#dgFormal #dgReset {
+  width: 110px;
+}
+#dg .dgDiff {
+  margin-bottom: 12px;
+}
+#dgProof {
+  font-family: var(--mono);
+}

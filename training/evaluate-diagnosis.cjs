@@ -13,7 +13,10 @@ const bytes = Buffer.from(
 const { projects, probe } = JSON.parse(zlib.gunzipSync(bytes));
 const loop = require("../web/repair-loop"),
   ops = require("../web/operator-cases.json"),
-  model = require("../web/diagnosis-model.json");
+  model = {
+    ...require("../web/diagnosis-model.json"),
+    wave: require("../web/wave-model.json"),
+  };
 async function main() {
   const iv = await (await import("iverilog-wasm")).Icarus.load();
   try {

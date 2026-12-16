@@ -259,12 +259,15 @@ const Diagnosis = (() => {
       .map((n, i) => {
         const { score, v } = reps[i];
         const learned = memory
+          .slice()
+          .reverse()
           .map((m) => ({
             rule: m.rule,
-            boost: Math.max(0, similarity(v, m.v) - 0.8) * 6,
+            boost:
+              Math.max(0, similarity(v, m.v) - 0.8) * (m.negative ? -6 : 6),
           }))
-          .filter((m) => m.boost > 0)
-          .sort((a, b) => b.boost - a.boost);
+          .filter((m) => m.boost !== 0)
+          .sort((a, b) => Math.abs(b.boost) - Math.abs(a.boost));
         const options = edits(n.rhs)
           .map((o) => ({
             ...o,

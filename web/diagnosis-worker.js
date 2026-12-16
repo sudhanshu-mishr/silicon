@@ -3,6 +3,7 @@ importScripts(
   "inspect.js",
   "benchmark.js",
   "diagnosis.js",
+  "wave-rank.js",
   "repair-loop.js",
 );
 onmessage = async ({ data: { job, model, memory } }) => {
@@ -17,6 +18,10 @@ onmessage = async ({ data: { job, model, memory } }) => {
       (message) => postMessage({ message }),
       memory,
     );
+    if (job.history)
+      result.upstream = await RepairLoop.investigate(iv, job, (message) =>
+        postMessage({ message }),
+      );
     postMessage({ result });
   } catch (e) {
     postMessage({ error: e.message });

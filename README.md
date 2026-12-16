@@ -1,5 +1,9 @@
 # Silicon AI · Hardware workbench
 
+## RTL Intelligence · v3.6
+
+Open **RTL Intelligence** and run the two-fault datapath. Inspect waveform-based rankings, simulate paired edits, prove the repair against reference RTL and optionally remember regressions. Historical AXI bugs separate blind search from upstream patch replay. See [v3.6 results and limitations](docs/wave.md).
+
 ## RTL Intelligence · v3.5
 
 Open **RTL Intelligence** or `#diagnose` and choose **Diagnose & repair**. Trace failed checks across modules, compare ranked lines with Icarus-tested edits and optionally remember a passing repair on this device. Upload Verilog or SystemVerilog with separate self-checking benches. The model and simulator run in the browser with no external AI API. See [testbench format, limits and held-out results](docs/diagnosis.md).
