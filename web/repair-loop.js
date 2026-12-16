@@ -83,7 +83,7 @@ endmodule
       ),
     };
   }
-  async function run(iv, model, job, emit = () => {}, memory = []) {
+  async function run(iv, model, job, emit = () => {}, memory = [], hooks = {}) {
     const { files, top, probe, reference, clean } = job;
     let src = files,
       wave,
@@ -162,6 +162,8 @@ endmodule
       trials: [],
       count: nodes.length,
     };
+    if (hooks.analyze)
+      result.temporal = await hooks.analyze(first, ranked, baseline.checks);
     const negatives = [],
       pool = [];
     result.wave = wave;
@@ -175,6 +177,7 @@ endmodule
         rhs: n.rhs,
         to: o.to,
         rule: o.rule,
+        origin: o.origin,
       }));
       const trial = { ...changes[0], changes };
       result.trials.push(trial);
@@ -219,22 +222,42 @@ endmodule
         trial.remaining = remaining;
         if (remaining) {
           trial.status = remaining + " mismatches";
-          if (parts.length === 1) {
+          if (parts.length === 1 && parts[0].n.v) {
             const { n, o } = parts[0];
             pool.push({ n, o, remaining });
             if (remaining > failed)
-              negatives.push({ v: n.v, rule: o.rule, negative: true });
+              negatives.push({
+                v: n.v,
+                rule: o.rule,
+                negative: true,
+              });
           }
           return;
         }
+        if (hooks.accept) {
+          const reject = await hooks.accept(fixed);
+          if (reject) {
+            trial.status = reject;
+            return;
+          }
+        }
         trial.status = "Passed";
         // Compare only after accepting the simulation result. Never guide the search with the answer.
-        if (probe) result.identical = Object.keys(clean).every(k => clean[k] === fixed[k]);
-        const examples = parts.map(({ n, o }) => ({ v: n.v, rule: o.rule }));
+        if (probe)
+          result.identical = Object.keys(clean).every(
+            (k) => clean[k] === fixed[k],
+          );
+        const examples = parts
+          .filter((p) => p.n.v)
+          .map(({ n, o }) => ({ v: n.v, rule: o.rule }));
         return { ...result, fixed, edit: trial, examples, memory: examples[0] };
       } catch (e) {
         trial.status = "Rejected · " + e.message.slice(0, 160);
       }
+    }
+    for (const plan of hooks.plans || []) {
+      const solved = await attempt([plan]);
+      if (solved) return solved;
     }
     const candidates = ranked.filter((n) => n.options.length).slice(0, 8);
     for (let i = 0; i < 10 && result.trials.length < 24; i++)
@@ -280,6 +303,7 @@ endmodule
     return {
       files,
       top,
+      key,
       history: {
         diff: d.diff,
         project: d.project,
@@ -293,6 +317,7 @@ endmodule
   // Remove independent upstream hunks after blind search, never during ranking.
   async function investigate(iv, job, emit = () => {}) {
     const {
+      key,
       history: { main, diff },
       gold,
       files,
@@ -344,6 +369,6 @@ endmodule
       }
     return { status, trials, kept: kept.map((r) => r.line) };
   }
-  return { run, demo, design, dual, historical, investigate };
+  return { benches, run, demo, design, dual, historical, investigate };
 })();
 if (typeof module !== "undefined") module.exports = RepairLoop;

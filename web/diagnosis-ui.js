@@ -39,7 +39,7 @@ const DiagnosisUI = (() => {
     const { fixed, memory, examples, negatives, ...evidence } = result;
     const entries = {
       "review.json": JSON.stringify(
-        { version: "3.6", top: job.top, history: job.history, ...evidence },
+        { version: "3.7", top: job.top, history: job.history, ...evidence },
         null,
         2,
       ),
@@ -49,7 +49,7 @@ const DiagnosisUI = (() => {
       ["candidate", fixed],
     ]) {
       if (!files) continue;
-      for (const [name, src] of Object.entries(files))
+      for (const [name, src] of Object.entries({ ...files, ...result.extra }))
         entries[folder + "/" + name] = src;
       if (info) {
         entries[folder + "/probe.sv"] =
@@ -81,14 +81,44 @@ const DiagnosisUI = (() => {
     }
     FailureUI.zip(entries, "silicon-review.zip");
   }
+  function explain(r, job) {
+    const t = r.temporal;
+    if (!t) return "";
+    const controls = t.edges
+      .map(
+        (a) =>
+          `<li><code>${esc(a.state)} · ${esc(a.from)} → ${esc(a.to)}</code> ${a.guard ? "near if (" + esc(a.guard) + ")" : ""} · ${esc(a.file)} L${a.line}</li>`,
+      )
+      .join("");
+    const proofs = r.proofs
+      .map(
+        (v, i) =>
+          `<p><b>Check ${i + 1}</b> · ${v.proved ? (v.clock ? "Equivalent for eight steps under reset assumptions" : "Equivalent for all binary inputs") : "Counterexample · " + esc(JSON.stringify(v.rows[v.fail]))}</p>`,
+      )
+      .join("");
+    const proofHeading =
+      r.fixed && r.proofs.at(-1)?.proved
+        ? "Repair proved within scope"
+        : "Solver feedback";
+    const changes = r.edit?.changes || [];
+    return `<section class="dgEvidence"><div class="faTag">TRACE · ${esc(r.first.top)}</div>
+ <div class="dgCycles">${t.window.map((c) => `<div class="${c.ok ? "dgOk" : "dgBad"}"><small>Check ${esc(c.cycle)} · ${esc(c.signal)}</small><code>${esc(c.actual)} → ${esc(c.expected)}</code></div>`).join("")}</div>
+ ${proofs ? `<h2>${proofHeading}</h2>${proofs}<small>${r.added ? "Generated regression benches in the review ZIP · " + r.added : "No extra regression bench was needed."}</small>` : ""}
+ ${job.history ? `<p>${r.fixed ? "Candidate passed two additional benches." : "Passing requires two additional benches."} ${{ frame: "New frame sequences", keep: "Input byte enables on and off", mask: "Each of two mask bits tested separately", pause: "Stalls extended to 19 cycles" }[job.key]}.</p>` : ""}
+ ${r.bypass ? `<p><b>8-bit bypass proof</b> · ${r.bypass.proved ? "Equivalent for all four enable combinations on the checked outputs. Width conversion is outside this proof." : esc(r.bypass.error || "Counterexample in report")}</p>` : ""}
+ ${controls ? `<h2>State transitions</h2><ul>${controls}</ul><small>Inferred from case branches. Nearby guards may be incomplete.</small>` : ""}
+ ${t.drivers.length ? `<details open><summary>Register activity before the mismatch</summary><p>Last recorded changes through tick ${esc(r.first.time)} · ${esc(t.unit)}. Signal names and static paths are clues, not proof of cause.</p>${t.drivers.map((d) => `<p><code>${esc(d.name)} = ${esc(d.value)}</code> · tick ${d.tick}<br><small>${esc(d.file)} L${d.line} · ${esc(d.path.join(" → "))}</small></p>`).join("")}</details>` : ""}
+ ${changes.map((c) => `<p><b>${esc(c.rule)}</b>${c.origin ? ` · <a href="https://github.com/${esc(c.origin.repo)}/commit/${esc(c.origin.sha)}" target="_blank" rel="noopener">${esc(c.origin.repo)} · ${esc(c.origin.sha.slice(0, 8))}</a> · ${c.origin.context} matching tokens` : ""}</p>`).join("")}
+ <details><summary>Control and historical hypotheses · ${t.branches.length}</summary><p>${t.learned} edit records available. Matching uses nearby tokens. Each proposal must still pass the checks.</p>${t.branches.map((b) => `<p>${esc(b.file)} L${b.line} · ${esc(b.rule)} ${b.origin ? esc(b.origin.repo) : ""}</p>`).join("")}</details></section>`;
+  }
   async function open() {
     const id = ++session,
       chosen = selection;
     selection = null;
     $("workspace").innerHTML = `<div id="dg">
-<header><div><div class="faTag">SILICON AI &nbsp; / &nbsp; 3.6</div><h1>RTL Intelligence</h1></div><span class="faBadge">● &nbsp; On-device</span></header>
+<header><div><div class="faTag">SILICON AI &nbsp; / &nbsp; 3.7</div><h1>RTL Intelligence</h1></div><span class="faBadge">● &nbsp; On-device</span></header>
 <p>Follow a failing output through the design. Compare single and paired edits against the same checks.</p>
-<section><fieldset id="dgSetup"><div class="dgRow"><label>Source<select id="dgSource"><option value="dual">Two-fault datapath</option><option value="history">Historical AXI bugs</option><option value="demo">Datapath demo</option><option value="my">My RTL workspace</option><option value="upload">Upload files</option><option value="operator">Operator challenge</option><option value="atlas">Failure Atlas</option></select></label>
+<section><fieldset id="dgSetup"><div class="dgRow"><label>Source<select id="dgSource"><option value="challenge">Counterexample lab</option><option value="fsm">Sequential controller</option><option value="transfer">Learned bus repair</option><option value="dual">Two-fault datapath</option><option value="history">Historical AXI bugs</option><option value="demo">Datapath demo</option><option value="my">My RTL workspace</option><option value="upload">Upload files</option><option value="operator">Operator challenge</option><option value="atlas">Failure Atlas</option></select></label>
 <div id="dgInput" class="dgRow"></div></div><div id="dgHelp"></div></fieldset>
 <div class="dgRow"><button class="dgPrimary" id="dgRun" disabled>Diagnose &amp; repair</button><button id="dgCancel" hidden>Stop</button><span role="status" id="dgStatus">Loading graph model…</span></div></section>
 <div id="dgResults"></div>
@@ -146,7 +176,24 @@ const DiagnosisUI = (() => {
       reset();
       input.innerHTML = "";
       help.innerHTML = "";
-      if (mode === "history") {
+      if (["challenge", "fsm", "transfer"].includes(mode)) {
+        prepare = () => Temporal[mode]();
+        const note = {
+          challenge:
+            "A one-vector bench accepts two different repairs. Let the solver find a distinguishing input and add it to the test suite.",
+          fsm: "Trace a registered controller and check a repair for eight steps after synchronous reset at step one.",
+          transfer:
+            "Use a token change from an open RTL project to repair a four-bit bus. Check all binary inputs.",
+        };
+        help.innerHTML =
+          "<p>" +
+          note[mode] +
+          "</p><details><summary>Design, bench and proof reference</summary>" +
+          Object.entries({ ...prepare().files, ...prepare().gold })
+            .map(([k, v]) => "<b>" + k + "</b><pre>" + esc(v) + "</pre>")
+            .join("") +
+          "</details>";
+      } else if (mode === "history") {
         try {
           say("Opening pinned revisions…");
           const db = await json("benchmarks.json");
@@ -160,7 +207,7 @@ const DiagnosisUI = (() => {
             reset();
             help.textContent =
               Benchmark.catalog[el("History").value][1] +
-              " Blind search runs first, followed by replay of the upstream patch.";
+              " Development case. Search uses structural rules before the upstream patch is replayed.";
           };
           el("History").onchange();
         } catch (e) {
@@ -187,9 +234,11 @@ const DiagnosisUI = (() => {
           (mode === "upload"
             ? '<label>Design and benches<input type="file" multiple id="dgFiles" accept=".v,.sv,.vh,.svh,.mem,.hex,.dat"></label>'
             : "") + '<label>Design top<select id="dgTop"></select></label>';
-        help.innerHTML = `<p>Use separate files for the design and benches named tb or tb_name. Choose the design module that drives the checked output.</p><details><summary>Testbench format</summary><pre>$display("CHECK %0d %0d y %h %h", i, $time, expected, y);
+        help.innerHTML = `<details><summary>Optional automatic proof and counterexample search</summary><p>Supply matching reference design files without benches. Candidates then need a conclusive proof. Sequential checks use eight steps, zero initial state and synchronous reset on step one. The first sample is skipped.</p><div class="dgRow"><label>Reference files<input id="dgReference" multiple type="file"></label><label>Reset signal<input id="dgSignal" value="rst"></label><label>Active level<select id="dgLevel"><option>High</option><option>Low</option></select></label></div></details><p>Use separate files for the design and benches named tb or tb_name. Choose the design module that drives the checked output.</p><details><summary>Testbench format</summary><pre>$display("CHECK %0d %0d y %h %h", i, $time, expected, y);
 // After all 32 checks
-$display("COMPLETE 32");</pre>Use hexadecimal values up to 32 bits for waveform analysis. Use deterministic, independent expected values and the output port name. Print every check even on failure. Up to 32 files and 1 MiB total.</details>`;
+$display("COMPLETE 32");</pre>Use hexadecimal values up to 32 bits for waveform analysis. For register timing, print the time in VCD ticks with %0t. Use deterministic, independent expected values and the output port name. Print every check even on failure. Up to 32 files and 1 MiB total.</details>`;
+        for (const k of ["Reference", "Signal", "Level"])
+          el(k).onchange = reset;
         let seq = 0;
         async function read() {
           const ticket = ++seq;
@@ -309,7 +358,7 @@ $display("COMPLETE 32");</pre>Use hexadecimal values up to 32 bits for waveform 
       say(msg);
     }
     el("Cancel").onclick = () => finish("Stopped. No changes saved.");
-    el("Run").onclick = () => {
+    el("Run").onclick = async () => {
       try {
         reset();
         el("Cancel").onclick = () => finish("Stopped. No changes saved.");
@@ -318,6 +367,28 @@ $display("COMPLETE 32");</pre>Use hexadecimal values up to 32 bits for waveform 
         el("Run").disabled = true;
         el("Cancel").hidden = false;
         say("Starting Icarus…");
+        if (el("Reference")?.files.length) {
+          const list = Array.from(el("Reference").files);
+          if (
+            list.length > 32 ||
+            list.reduce((a, f) => a + f.size, 0) > 1048576 ||
+            new Set(list.map((f) => f.name)).size !== list.length
+          )
+            throw Error("Select up to 32 unique reference files within 1 MiB.");
+          job.auto = true;
+          job.settings = {
+            steps: 8,
+            reset: el("Signal").value,
+            low: el("Level").value === "Low",
+          };
+          el("Cancel").hidden = true;
+          job.gold = Object.fromEntries(
+            await Promise.all(list.map(async (f) => [f.name, await f.text()])),
+          );
+          if (session !== id) return;
+          RTL.validate(job.gold);
+          el("Cancel").hidden = false;
+        }
         const w = (worker = new Worker("diagnosis-worker.js"));
         timer = setTimeout(
           () => finish("Time limit reached. Try a smaller design."),
@@ -337,6 +408,10 @@ $display("COMPLETE 32");</pre>Use hexadecimal values up to 32 bits for waveform 
               : r.failed + " / " + r.total + " mismatches before repair",
           );
           if (!r.passed) render(r, job, info);
+          else if (job.auto && r.proofs.at(-1)?.proved)
+            say(
+              "Original passed simulation and the configured equivalence check.",
+            );
         };
         w.postMessage({ job, model, memory: memory() });
       } catch (e) {
@@ -346,12 +421,16 @@ $display("COMPLETE 32");</pre>Use hexadecimal values up to 32 bits for waveform 
     function formal(r, job) {
       const host = el("Formal"),
         gold = job.gold || job.clean;
-      host.innerHTML = `<div class="faTag">FORMAL EQUIVALENCE · YOSYS SAT</div><h2>Check against a reference</h2>
+      host.innerHTML = `<div class="faTag">FORMAL EQUIVALENCE · YOSYS SAT</div><h2>Manual reference check</h2>
       <p>${gold ? "Using the bundled reference for " + esc(job.top) + "." : "Choose reference design files with the same top and ports. Exclude benches."} Combinational checks cover all binary inputs. Registered designs use eight steps, zero initial state and synchronous reset at step one. The first output sample is skipped.</p>
       <div class="dgRow">${gold ? "" : '<label>Reference RTL<input type="file" id="dgGold" multiple></label>'}
       <label>Reset if clocked<input id="dgReset" value="${job.probe ? "rst_n" : "rst"}"></label>
       <label>Polarity<select id="dgPol"><option>High</option><option ${job.probe ? "selected" : ""}>Low</option></select></label>
-      <button id="dgBefore">Check original</button>${r.fixed ? '<button id="dgAfter">Check repair</button>' : ""}</div><p id="dgProof" role="status">No proof run yet.</p>`;
+      <button id="dgBefore">Check original</button>${r.fixed ? '<button id="dgAfter">Check repair</button>' : ""}</div><p id="dgProof" role="status">Use these controls for a separate comparison of the two designs.</p>`;
+      if (job.settings) {
+        el("Reset").value = job.settings.reset;
+        el("Pol").value = job.settings.low ? "Low" : "High";
+      }
       const output = el("Proof");
       async function verify(after) {
         const title = after ? "Repair" : "Original";
@@ -438,11 +517,11 @@ $display("COMPLETE 32");</pre>Use hexadecimal values up to 32 bits for waveform 
       const e = r.edit,
         f = r.first;
       el("Results").innerHTML =
-        `<section><div class="faTag">FIRST MISMATCH &nbsp; / &nbsp; CYCLE ${esc(f.cycle)}</div><h2>${esc(f.top || job.top)} · ${esc(f.signal)} &nbsp; <code>${esc(f.actual)} → ${esc(f.expected)}</code></h2><small>Observed → expected &nbsp; · &nbsp; ${r.count} assignments analyzed</small></section>
+        `<section><div class="faTag">FIRST MISMATCH &nbsp; / &nbsp; CYCLE ${esc(f.cycle)}</div><h2>${esc(f.top || job.top)} · ${esc(f.signal)} &nbsp; <code>${esc(f.actual)} → ${esc(f.expected)}</code></h2><small>Observed → expected &nbsp; · &nbsp; ${r.count} assignments analyzed</small></section>${explain(r, job)}
 <div class="dgGrid"><section><div class="faTag">GRAPH PREDICTION</div><h2>${esc(r.modules[0])}</h2><p>Modules by highest line score · ${esc(r.modules.slice(0, 5).join(" › "))}</p>
 <div class="dgList">${r.lines.map((n, i) => `<details ${i === 0 || (e?.file === n.file && e?.line === n.line) ? "open" : ""}><summary>#${i + 1} &nbsp; ${esc(n.file)} · L${n.line} ${n.boost ? " · local feedback" : ""}</summary><code>${esc(n.lhs + " = " + n.rhs)}</code><p>${esc(n.path.join(" → "))}${n.output ? "" : " · unresolved path"}</p></details>`).join("")}</div><small>Up to 20 lines. Paths approximate dataflow through module ports.</small></section>
 <section><div class="faTag">ICARUS &nbsp; / &nbsp; ${r.trials.length} ATTEMPTS</div>
-${e ? `<h2>Candidate passed simulation</h2>${e.changes.map((e) => `<p>${esc(e.module)} · ${esc(e.file)} · L${e.line}</p><div class="dgDiff"><code>− ${esc(e.lhs + " = " + e.rhs)}</code><code>+ ${esc(e.lhs + " = " + e.to)}</code></div>`).join("")}<p>${job.probe ? "Both 384-cycle traces matched." : r.total + " checks passed across " + esc(r.tops.join(", ")) + " with unchanged expectations."} This covers the tested inputs only.</p>` : "<h2>No passing edit</h2><p>Inspect the ranked lines or extend the testbench. Search is limited to 24 single edits and 12 pairs.</p>"}
+${e ? `<h2>Candidate passed simulation</h2>${e.changes.map((e) => `<p>${esc(e.module)} · ${esc(e.file)} · L${e.line}</p><div class="dgDiff"><code>− ${esc((e.lhs ? e.lhs + " = " : "") + e.rhs)}</code><code>+ ${esc((e.lhs ? e.lhs + " = " : "") + e.to)}</code></div>`).join("")}<p>${job.probe ? "Both 384-cycle traces matched." : r.total + " checks passed across " + esc(r.tops.join(", ")) + " with unchanged expectations."} This covers the tested inputs only.</p>` : "<h2>No passing edit</h2><p>Inspect the ranked lines or extend the testbench. Search is limited to 24 single edits and 12 pairs.</p>"}
 <div class="dgRow"><button class="dgPrimary" id="dgZip">Download review ZIP</button>${e ? '<button id="dgLearn">Remember this repair</button>' + (!info ? '<button id="dgRTL">Open candidate in My RTL</button>' : "") : ""}</div>
 <details><summary>Simulation history</summary>${r.trials.map((t) => `<p>${esc(t.file)} L${t.line} · ${esc(t.status)}<br><code>${esc(t.changes.map((c) => c.file + " L" + c.line + " → " + c.to).join(" + "))}</code></p>`).join("")}</details>
 ${info ? `<details><summary>Reveal injection site</summary>${esc(info.m.file)} L${info.m.line} · ${esc(info.m.module)}<p>${esc(info.p.repo)} · ${esc(info.p.commit)}</p></details>` : ""}<div id="dgNegative"></div></section></div><div id="dgExtra"></div><section id="dgFormal"></section>`;
@@ -468,7 +547,7 @@ ${info ? `<details><summary>Reveal injection site</summary>${esc(info.m.file)} L
       if (r.upstream) {
         const u = r.upstream,
           h = job.history;
-        additions.innerHTML += `<section><div class="faTag">HISTORICAL REPLAY · SEPARATE FROM BLIND SEARCH</div><h2>Upstream fix · ${esc(u.status)}</h2><p>${esc(h.main)} · <a href="https://github.com/${esc(h.project)}/commit/${esc(h.commit)}" target="_blank" rel="noopener">View upstream commit</a></p><p>Retained patch ranges starting at ${u.kept.map((l) => "L" + l).join(", ")}. Each passing removal stays removed for the next trial. This depends on test coverage and removal order.</p><details><summary>Inspect removals and original diff</summary>${u.trials.map((t) => `<p>Without L${t.line} · ${t.outcome}</p>`).join("")}<pre>${esc(h.diff)}</pre></details></section>`;
+        additions.innerHTML += `<section><div class="faTag">HISTORICAL REPLAY · SEPARATE FROM CANDIDATE SEARCH</div><h2>Upstream fix · ${esc(u.status)}</h2><p>${esc(h.main)} · <a href="https://github.com/${esc(h.project)}/commit/${esc(h.commit)}" target="_blank" rel="noopener">View upstream commit</a></p><p>Retained patch ranges starting at ${u.kept.map((l) => "L" + l).join(", ")}. Each passing removal stays removed for the next trial. This depends on test coverage and removal order.</p><details><summary>Inspect removals and original diff</summary>${u.trials.map((t) => `<p>Without L${t.line} · ${t.outcome}</p>`).join("")}<pre>${esc(h.diff)}</pre></details></section>`;
       }
       formal(r, job);
       function approve(items) {
@@ -487,6 +566,7 @@ ${info ? `<details><summary>Reveal injection site</summary>${esc(info.m.file)} L
       }
       if (e) {
         const learn = el("Learn");
+        if (!r.examples.length) learn.remove();
         if (r.identical === false) {
           learn.disabled = true;
           learn.textContent = "Different source · simulation only";

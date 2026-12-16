@@ -1,5 +1,9 @@
 # Silicon AI · Hardware workbench
 
+## RTL Intelligence · v3.7
+
+Open **RTL Intelligence → Counterexample lab** to see a weak test accept an incorrect edit, a solver generate a failing input and the repair loop add a regression test. Try **Sequential controller**, **Learned bus repair** and **Historical AXI bugs**. See [results, proof scope and upload instructions](docs/temporal.md).
+
 ## RTL Intelligence · v3.6
 
 Open **RTL Intelligence** and run the two-fault datapath. Inspect waveform-based rankings, simulate paired edits, prove the repair against reference RTL and optionally remember regressions. Historical AXI bugs separate blind search from upstream patch replay. See [v3.6 results and limitations](docs/wave.md).

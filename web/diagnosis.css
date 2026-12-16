@@ -171,3 +171,30 @@
 #dgProof {
   font-family: var(--mono);
 }
+#dg .dgCycles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+#dg .dgCycles > div {
+  flex: 1 1 108px;
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 8px;
+}
+#dg .dgOk {
+  background: #e5f9ee;
+  color: #086648;
+}
+#dg .dgBad {
+  background: #fff0ee;
+  color: #932334;
+}
+#dg .dgEvidence a {
+  color: #4c37b4;
+}
+#dg .dgEvidence li {
+  margin: 7px 0;
+}
