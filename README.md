@@ -1,5 +1,9 @@
 # Silicon AI · Hardware workbench
 
+## PCB AI mode and structural repair · v3.9
+
+Open `#pcb-ai` for a routed low-voltage sensor interface with a matching KiCad schematic. Open `#repair-lab` to compare repair engines and inspect counterexamples. See [setup, training, results and hardware limits](docs/ai39.md).
+
 ## Validation lab · v3.8
 
 Open **Validation lab** or `#validate` to replay historical SERV and UART failures, trace RISC-V hazards, expand directed tests and screen clock crossings. See the [measured results and limitations](docs/validation.md).

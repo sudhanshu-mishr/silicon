@@ -190,6 +190,7 @@ function draw() {
   stop();
   const active=view==="compare"?"bench":view==="ml"&&MLStudio.system()?"soc":view;
   const go=(k)=>{
+    if(k==="pcb"){view="pcb";draw();PCBDesigner.open();window.scrollTo(0,0);return}
     window.scrollTo(0,0);
     if(k==="soc"||k==="ml"){
       MLStudio.switchStudio(k==="soc");
@@ -208,7 +209,14 @@ function draw() {
   };
   const demos=["wave","shield","gates","time","state"];
   const links=(demo)=>Object.fromEntries(Object.entries(pages).filter(([k])=>demos.includes(k)===demo));
-  linkList("nav",links(false),active,go);
+  const primary=["home","pcb","rtl","ide","diagnose","validate","ml","soc"];
+  const all=links(false);
+  linkList("nav",Object.fromEntries(primary.map(k=>[k,all[k]])),active,go);
+  linkList("other39",Object.fromEntries(Object.entries(all).filter(([k])=>!primary.includes(k))),active,go);
+  $("extra39").open=Object.hasOwn(all,active)&&!primary.includes(active);
+  $("workspace").dataset.page=active;
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    $("workspace").animate([{opacity:.55,transform:"translateY(5px)"},{opacity:1,transform:"none"}],{duration:230,easing:"ease-out"});
   linkList("recordedNav",links(true),active,go);
   $("examples").open=demos.includes(view);
   linkList(
@@ -921,9 +929,9 @@ if (live) {
   $("info").textContent = "Open editor";
   $("info").onclick = () => location.assign("/");
 }
-view = location.hash==="#validate"?"validate":location.hash==="#diagnose"?"diagnose":location.hash==="#atlas"?"atlas":location.hash==="#benchmark"?"benchmark":location.hash==="#explore"?"explore":["#learn","#ide"].includes(location.hash)?"ide":location.hash==="#scan"?"scout":location.hash==="#verify"?"compare":location.hash==="#bench"?"bench":location.hash==="#engine"?"engine":location.hash==="#research"?"research":["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
+view = location.hash==="#repair-lab"?"validate":location.hash==="#pcb-ai"?"pcb":location.hash==="#validate"?"validate":location.hash==="#diagnose"?"diagnose":location.hash==="#atlas"?"atlas":location.hash==="#benchmark"?"benchmark":location.hash==="#explore"?"explore":["#learn","#ide"].includes(location.hash)?"ide":location.hash==="#scan"?"scout":location.hash==="#verify"?"compare":location.hash==="#bench"?"bench":location.hash==="#engine"?"engine":location.hash==="#research"?"research":["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
   ? "ml"
   : location.hash === "#pcb"
     ? "pcb"
     : location.hash==="#rtl"?"rtl":"home";
-Projects.start().then(draw);
+Projects.start().then(()=>{draw();if(location.hash==="#pcb-ai"&&view==="pcb")PCBDesigner.open()});

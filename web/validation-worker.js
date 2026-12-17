@@ -14,7 +14,13 @@ self.fetch = (url, options) =>
   url instanceof URL && url.pathname.includes("/icarus/")
     ? request(url, options)
     : yosysFetch(url, options);
-importScripts("validation.js", "crossing.js");
+importScripts(
+  "validation.js",
+  "crossing.js",
+  "repair-graph.js",
+  "structural.js",
+  "repair-suite.js",
+);
 onmessage = async ({ data: d }) => {
   let iv;
   try {
@@ -54,6 +60,31 @@ onmessage = async ({ data: d }) => {
       ),
     );
     model.wave = wave;
+    if (d.mode === "repair") {
+      const graph = await (await fetch("repair-graph.json")).json(),
+        jobs = RepairSuite.jobs(db, Validation);
+      const selected = d.job
+        ? [d.job]
+        : d.key === "all"
+          ? jobs
+          : d.key === "demo"
+            ? [RepairSuite.demo()]
+            : jobs.filter((j) => j.key === d.key);
+      const result = [];
+      for (const job of selected) {
+        const emit = (msg) => postMessage({ message: job.title + " · " + msg });
+        emit("Running baseline");
+        const r = await Structural.solve(
+          iv,
+          job,
+          graph,
+          { model, rows: history.rows },
+          emit,
+        );
+        result.push({ job, ...r });
+      }
+      return postMessage({ result });
+    }
     const rows = [];
     for (const test of db) {
       postMessage({

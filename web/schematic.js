@@ -1,5 +1,5 @@
 // Standalone KiCad block schematic with embedded symbols and named nets.
-function schematic(c, E) {
+function schematic(c, E, adapter) {
   const errors = E.checks(c);
   if (errors.length) throw Error(errors.join(" "));
   const m = E.boards[c.chip],
@@ -33,7 +33,16 @@ function schematic(c, E) {
       n(b - (a ? 1 : -1) * (height + 2.54)) +
       " 0) " +
       effects +
-      ")";
+      ")" +
+      (adapter
+        ? '(property "Footprint" "Silicon:' +
+          name +
+          '" (at ' +
+          a +
+          " " +
+          b +
+          " 0) (effects (font (size 1.27 1.27)) hide))"
+        : "");
     let symbols = "",
       instances = "";
     pins.forEach(([pin, net], i) => {
@@ -114,48 +123,79 @@ function schematic(c, E) {
         " " +
         y +
         " 0)(unit 1)(in_bom yes)(on_board yes)(uuid " +
-        uuid() +
+        (adapter
+          ? adapter.footprints.find((f) => f.ref === ref).uuid
+          : uuid()) +
         ")" +
         attrs(x, y) +
         instances +
-        '(instances(project "alarm"(path "/' +
+        '(instances(project "' +
+        (adapter ? "interface" : "alarm") +
+        '"(path "/' +
         root +
         '"(reference "' +
         ref +
         '")(unit 1)))))',
     );
   }
-  const rail = m.v === 5 ? "VCC_5V" : "VCC_3V3";
-  block(
-    "U1",
-    c.chip,
-    50.8,
-    76.2,
-    [
-      ["VCC", rail],
-      ...m.pins.map((pin) => [pin, loads.find((a) => a.pin === pin)?.signal]),
-      ["GND", "GND"],
-    ],
-    1,
-  );
-  loads.forEach((a, i) =>
+  if (adapter) {
+    adapter.footprints.forEach((f, i) => {
+      const x = [43.18, 236.22, 121.92][i % 3];
+      block(
+        f.ref,
+        f.value,
+        x,
+        35.56 + Math.floor(i / 3) * 40.64,
+        f.nets.map((net, k) => [
+          f.nets.length === 2 ? String(k + 1) : ["VCC", "SIGNAL", "GND"][k],
+          net,
+        ]),
+        i % 3 === 1 ? -1 : 1,
+      );
+    });
+  } else {
+    const rail = m.v === 5 ? "VCC_5V" : "VCC_3V3";
     block(
-      "J" + (i + 1),
-      a.name,
-      165.1,
-      n(30.48 + i * 35.56),
+      "U1",
+      c.chip,
+      50.8,
+      76.2,
       [
         ["VCC", rail],
-        [a.i < 2 ? "OUT" : "IN", a.signal],
+        ...m.pins.map((pin) => [pin, loads.find((a) => a.pin === pin)?.signal]),
         ["GND", "GND"],
       ],
-      -1,
-    ),
-  );
+      1,
+    );
+    loads.forEach((a, i) =>
+      block(
+        "J" + (i + 1),
+        a.name,
+        165.1,
+        n(30.48 + i * 35.56),
+        [
+          ["VCC", rail],
+          [a.i < 2 ? "OUT" : "IN", a.signal],
+          ["GND", "GND"],
+        ],
+        -1,
+      ),
+    );
+  }
+  if (adapter?.libraries)
+    adapter.libraries["Silicon.kicad_sym"] =
+      '(kicad_symbol_lib (version 20231120)(generator "silicon_ai")\n' +
+      lib.join("\n").replaceAll('symbol "Silicon:', 'symbol "') +
+      ")";
+  const title = adapter
+    ? "Passive interface - external modules"
+    : "Alarm module interfaces - logical only";
   return (
     '(kicad_sch (version 20231120)(generator "silicon_ai")(uuid ' +
     root +
-    ')(paper "A4")(title_block(title "Alarm module interfaces - logical only")(comment 1 "No footprints or physical package pin numbers"))(lib_symbols ' +
+    ')(paper "A4")(title_block(title "' +
+    title +
+    '" ))(lib_symbols ' +
     lib.join("\n") +
     ")\n" +
     sheet.join("\n") +

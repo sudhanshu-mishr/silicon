@@ -220,7 +220,7 @@ const PCB = (() => {
       flow = c.type === "flow";
     $("workspace").innerHTML =
       '<div id="board"><div class="between title"><div><h1>PCB Studio</h1><p>Behavioral prototype · Runs on this device</p></div><div class="row">' +
-      btn("Load", "Import board") +
+      btn("AI","AI mode") + btn("Load", "Import board") +
       btn("Save", "Export board", "dark") +
       '<input id="bdFile" type="file" accept=".json" hidden></div></div>' +
       '<form id="bdPrompt" class="card"><input aria-label="Describe your alarm" maxlength="300" id="bdText" required><button class="action">Generate board</button></form><div id="bdSamples" class="row">' +
@@ -241,6 +241,7 @@ const PCB = (() => {
         ? "Usage is a maintenance reminder. It cannot determine whether water is safe."
         : "") +
       "</p></div>";
+    on("AI",()=>PCBDesigner.open());
     $("bdText").value = promptText;
     $("bdText").oninput = (e) => (promptText = e.target.value);
     $("bdPrompt").onsubmit = (e) => {
@@ -613,6 +614,11 @@ const PCB = (() => {
       const next = B.generate(text);
       promptText = text;
       install(next);
+    },
+    applyAI(next,text) {
+      const design={...B.validate(next),lab:E.config(next)};
+      if(E.checks(design).length)throw Error("Resolve board conflicts first.");
+      c=design;promptText=text;reset();mode="Operate";open();
     },
     useBoard(next) {
       const clean = { ...B.validate(next), lab: E.config(next) };

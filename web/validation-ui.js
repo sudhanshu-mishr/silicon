@@ -5,9 +5,14 @@ const ValidationUI = (() => {
     fault = "none",
     files = { "demo.v": Crossing.sample },
     top = "crossing",
-    tab = 0,
+    tab = location.hash === "#validate" ? 1 : 0,
     report;
-  const tabs = ["Regression replay", "RISC-V pipeline", "Clock crossings"];
+  const tabs = [
+    "Repair",
+    "Regression replay",
+    "RISC-V pipeline",
+    "Clock crossings",
+  ];
   const table = (labels, rows) =>
     `<div class="vScroll"><table><thead><tr>${labels.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((v) => `<td>${esc(v ?? "—")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   const note = (s, bad = false) =>
@@ -57,7 +62,7 @@ const ValidationUI = (() => {
   function open() {
     stop();
     $("workspace").innerHTML =
-      `<div id="dg" class="vLab"><header><div><div class="faTag">SILICON AI &nbsp; / &nbsp; 3.8</div><h1>Validation lab</h1></div><small>Runs locally in this browser</small></header>
+      `<div id="dg" class="vLab"><header><div><div class="faTag">SILICON AI &nbsp; / &nbsp; 3.9</div><h1>Validation lab</h1></div><small>Runs locally in this browser</small></header>
 <div class="dgRow vTabs">${tabs.map((t, i) => `<button aria-pressed="${i === tab}">${t}</button>`).join("")}</div>
 <section><fieldset id="vControls"></fieldset><div class="dgRow"><span role="status" id="vStatus"></span><button hidden id="vCancel">Cancel</button></div></section><div id="vResult"></div></div>`;
     document.querySelectorAll(".vTabs button").forEach(
@@ -68,7 +73,7 @@ const ValidationUI = (() => {
         }),
     );
     $("vCancel").onclick = () => finish("Cancelled");
-    [replay, pipeline, cdc][tab]();
+    [() => ReviewUI.open(run), replay, pipeline, cdc][tab]();
   }
   function replay() {
     $("vControls").innerHTML =
@@ -328,5 +333,11 @@ ${table(
       });
     };
   }
-  return { open, stop };
+  return {
+    open,
+    stop,
+    select(i) {
+      tab = i;
+    },
+  };
 })();

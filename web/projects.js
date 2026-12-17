@@ -444,7 +444,7 @@ const Projects = (() => {
     };
     $("workspace").innerHTML = `<div id="projects">
  <div class="between"><div><h1>Projects</h1><p>Save a snapshot in this browser. Your files stay on this device.</p></div><div class="row"><button id="copyProject">Save a copy</button><button id="newProject" class="dark">+ New project</button></div></div>
- <section class="hero26"><div><div class="kicker">DESIGN INTELLIGENCE &nbsp; / &nbsp; 3.8</div><h2>Put your RTL to the test</h2><p>Replay real bugs, trace RISC-V pipeline hazards and inspect clock crossings in your browser.</p><div class="row"><button id="openBench">Open validation lab →</button><button id="openSources">RTL Intelligence</button></div></div>
+ <section class="hero26"><div><div class="kicker">DESIGN INTELLIGENCE &nbsp; / &nbsp; 3.9</div><h2>From brief to board</h2><p>Describe a sensor alarm. Review the wiring, simulate its behavior and export a routed KiCad interface.</p><div class="row"><button id="openBench">Design a PCB →</button><button id="openSources">Repair RTL</button></div></div>
  <svg viewBox="0 0 370 164" aria-hidden="true"><g stroke="#76dfc0" stroke-width="1.3" fill="none">${Array.from({length:9},(_,i)=>`<path d="M0 ${18+i*16}h${30+i*5}L112 ${48+i*8}H258L310 ${18+i*16}h60" opacity="${0.25+i*.075}"/><circle cx="310" cy="${18+i*16}" r="2.5"/>`).join("")}</g><g transform="translate(184 82) rotate(45)" fill="#162e3d"><rect x="-56" y="-56" width="112" height="112" rx="15" stroke="#679b9f"/><rect x="-46" y="-46" width="92" height="92" rx="12" stroke="#9ae9bd"/><rect x="-36" y="-36" width="72" height="72" rx="10" fill="#c1f986"/></g><path d="M156 82h13V69h14v26h14V82h14" fill="none" stroke="#17333b" stroke-width="4"/></svg></section>
  <div role="status" id="projectError"></div>
  <div class="projectGrid"><div class="projectMain">
@@ -454,12 +454,12 @@ const Projects = (() => {
  <section class="card pad"><div class="between"><h2>System canvas</h2><span>Studio handoffs</span></div>
  <div id="systemMap"><svg aria-hidden="true" viewBox="0 0 600 240" preserveAspectRatio="none"><path d="M150 60V180H450V60M150 60L450 180" fill="none" stroke="#9882dc" stroke-dasharray="5 4" stroke-width="2"/></svg></div>
  <div id="nodeDetail"></div></section></div>
- <div class="projectSide"><div id="learning"></div><section class="card pad"><h2>Saved projects</h2><div id="savedList"></div></section>
+ <div class="projectSide"><details class="card pad"><summary>Learning preferences</summary><div id="learning"></div></details><section class="card pad"><h2>Saved projects</h2><div id="savedList"></div></section>
  <section class="card pad"><label for="projectNotes">Engineering notes</label><textarea id="projectNotes" rows="5" maxlength="5000" placeholder="Record decisions, constraints or next steps…"></textarea>
  <details><summary>What gets saved?</summary><p>Save project keeps the Design IDE brief and working files, the scan editor, both RTL comparison revisions, Verify settings, optional repair preferences, your notes, RTL sources, board configuration, model and validation data, design briefs and firmware edits. Run results and live instrument readings are temporary. Save before switching or refreshing. Clearing this site's data removes local projects.</p></details></section></div></div></div>`;
     $("projectError").textContent = problem;
-    $("openBench").onclick=()=>route("validate");
-    $("openSources").onclick=()=>route("diagnose");
+    $("openBench").onclick=()=>{route("pcb");PCBDesigner.open()};
+    $("openSources").onclick=()=>{ValidationUI.select(0);route("validate")};
     learningPanel();
     for (const [id, key] of [
       ["projectName", "name"],
