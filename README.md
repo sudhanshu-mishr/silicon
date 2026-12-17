@@ -1,5 +1,9 @@
 # Silicon AI · Hardware workbench
 
+## Validation lab · v3.8
+
+Open **Validation lab** or `#validate` to replay historical SERV and UART failures, trace RISC-V hazards, expand directed tests and screen clock crossings. See the [measured results and limitations](docs/validation.md).
+
 ## RTL Intelligence · v3.7
 
 Open **RTL Intelligence → Counterexample lab** to see a weak test accept an incorrect edit, a solver generate a failing input and the repair loop add a regression test. Try **Sequential controller**, **Learned bus repair** and **Historical AXI bugs**. See [results, proof scope and upload instructions](docs/temporal.md).

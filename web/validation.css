@@ -1,0 +1,104 @@
+#dg.vLab .vTabs {
+  gap: 6px;
+  margin: 18px 0;
+}
+#dg.vLab .vTabs button[aria-pressed="true"] {
+  background: #edeaff;
+  color: #4731ae;
+  border-color: #beb2ff;
+}
+.vLab .vCards,
+.vLab .vSplit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 18px 0;
+}
+.vLab .vCards > div {
+  background: #f5f7fc;
+  border-radius: 12px;
+  padding: 18px;
+  border-top: 3px solid #57aeaa;
+}
+.vLab .vCards > div + div {
+  border-color: #eeb664;
+}
+.vLab .vCards p {
+  margin-bottom: 0;
+}
+.vLab textarea,
+#dg.vLab pre {
+  width: 100%;
+  box-sizing: border-box;
+  font: 14px/1.6 monospace;
+  color: #dcf5ff;
+  background: #19263c;
+  border-radius: 10px;
+  padding: 14px;
+  overflow: auto;
+  max-height: 420px;
+  resize: vertical;
+}
+#dg.vLab .vNote {
+  color: #096458;
+  background: #e4f8f2;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+#dg.vLab .vBad {
+  color: #8e3c0a;
+  background: #fff1dd;
+}
+.vLab .vScroll {
+  max-height: 460px;
+  overflow: auto;
+  margin: 16px 0;
+}
+#dg.vLab table {
+  font: 13px/1.55 monospace;
+  border-collapse: collapse;
+  width: 100%;
+  white-space: nowrap;
+  text-align: left;
+}
+#dg.vLab td,
+#dg.vLab th {
+  padding: 11px 12px;
+  border-bottom: 1px solid #e6eaf1;
+  text-align: left;
+}
+#dg.vLab th {
+  position: sticky;
+  top: 0;
+  background: #f3f5fb;
+  font: 600 13px system-ui;
+}
+#dg.vLab tr:hover {
+  background: #f7f6ff;
+}
+#dg.vLab td:last-child {
+  color: #5439c2;
+}
+#dg.vLab #vStatus {
+  font-size: 14px;
+  color: #533f9a;
+}
+#dg.vLab fieldset {
+  margin: 0;
+}
+#dg.vLab #vCheck,
+#dg.vLab #vStatus:not(:empty) {
+  margin-top: 14px;
+}
+@media (max-width: 740px) {
+  .vLab .vCards,
+  .vLab .vSplit {
+    grid-template-columns: 1fr;
+  }
+  #dg.vLab .vTabs button {
+    flex: 1;
+    padding: 7px;
+    font-size: 12px;
+  }
+}

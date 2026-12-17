@@ -465,6 +465,6 @@ ${tests.map(([name, expr, v]) => '   check_word("' + name + "\",32'h" + hex(v) +
 endmodule
 `;
   }
-  return { make, assemble, verify, archive, registers };
+  return { cpuRTL, make, assemble, verify, archive, registers };
 })();
 if (typeof module !== "undefined") module.exports = Soc;
