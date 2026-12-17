@@ -121,6 +121,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({}, 404)
             mime = {".wasm": "application/wasm", ".js": "text/javascript"}
             return self.reply(asset.read_bytes(), mime=mime.get(asset.suffix, "text/plain"))
+        if self.path in ("/ngspice.js", "/ngspice-COPYING.txt", "/ngspice-LICENSE.txt"):
+            name = {"/ngspice.js":"ngspice.js","/ngspice-COPYING.txt":"COPYING","/ngspice-LICENSE.txt":"LICENSE"}[self.path]
+            return self.reply((engine.ROOT / "node_modules/@o.z/ngspice-wasm" / name).read_bytes(),mime="text/javascript" if name.endswith(".js") else "text/plain")
         if self.path == "/avr.js" and (engine.ROOT / "node_modules/avr8js").exists():
             return self.reply(avr_bundle.bundle().encode(), mime="text/javascript")
         if self.path in ("/fflate.js","/fflate-license.txt"):
@@ -158,6 +161,13 @@ class Handler(BaseHTTPRequestHandler):
             "/compare-ui.js": "text/javascript",
             "/equivalence-worker.js": "text/javascript",
             "/compare.css": "text/css",
+            "/placement.js": "text/javascript",
+            "/pcb-route.js": "text/javascript",
+            "/engineer40.js": "text/javascript",
+            "/fab40.js": "text/javascript",
+            "/pcb-studio.js": "text/javascript",
+            "/pcb-worker.js": "text/javascript",
+            "/placement-notices.txt": "text/plain",
             "/pcb-intent.js": "text/javascript",
             "/pcb-weights.js": "text/javascript",
             "/pcb-ai.js": "text/javascript",

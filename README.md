@@ -1,5 +1,9 @@
 # Silicon AI · Hardware workbench
 
+## PCB engineer · v4.0 preview
+
+Open **PCB Studio** or `#pcb-ai` to specify a passive divider or RC filter, review interpreted values, simulate in ngspice and export an editable KiCad project. See [training data, prototype checks and limitations](docs/pcb40.md).
+
 ## PCB AI mode and structural repair · v3.9
 
 Open `#pcb-ai` for a routed low-voltage sensor interface with a matching KiCad schematic. Open `#repair-lab` to compare repair engines and inspect counterexamples. See [setup, training, results and hardware limits](docs/ai39.md).

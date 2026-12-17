@@ -26,7 +26,8 @@ ${f.nets.map((n, i) => `<g transform="translate(0 ${i * f.pitch})"><title>${n}</
   .join("")}
 ${d.labels.map(([x, y, l]) => `<text x="${x}" y="${y + 0.34}" fill="white" text-anchor="middle" font-family="monospace" font-size="1.05">${l}</text>`).join("")}</svg>`;
   }
-  function open() {
+  function open(request) {
+    if(request){brief=request;goal=chip='Auto'}
     PCB.pause();
     $("projectSave").hidden = true;
     $("projectStatus").hidden = true;
@@ -35,7 +36,7 @@ ${d.labels.map(([x, y, l]) => `<text x="${x}" y="${y + 0.34}" fill="white" text-
         .map((k) => `<option ${k === current ? "selected" : ""}>${k}</option>`)
         .join("");
     $("workspace").innerHTML =
-      `<div class="p39"><div class="between"><div><div class="micro39">PCB STUDIO &nbsp; / &nbsp; AI MODE</div><h1>Design a sensor interface</h1></div><button id="manual39">Manual studio ↗</button></div>
+      `<div class="p39"><div class="between"><div><div class="micro39">PCB STUDIO &nbsp; / &nbsp; AI MODE</div><h1>Design a sensor interface</h1></div><div class="pExamples"><button id="back40">PCB engineer</button><button id="manual39">Manual studio ↗</button></div></div>
 <div class="pGrid"><div class="pPanel"><label for="brief39">Describe your board</label><textarea id="brief39" maxlength="400" rows="4"></textarea>
 <div class="pExamples">${["Filter", "Temperature", "Moisture"].map((k, i) => `<button data-sample="${i}">${k}</button>`).join("")}</div>
 <div class="pFields"><label>Controller<select id="chip39">${options(Board.chips, chip)}</select></label><label>Optimize for<select id="goal39">${options(Object.keys(Electronics.goals), goal)}</select></label></div>
@@ -45,6 +46,7 @@ ${d.labels.map(([x, y, l]) => `<text x="${x}" y="${y + 0.34}" fill="white" text-
 <div id="pReview"></div>
 <details><summary>Model and design limits</summary><p>Two small neural classifiers trained on 7,200 generated phrases interpret the application and goal. A constraints engine compares module choices. The router builds a fixed two-layer topology for external modules. It cannot design arbitrary circuits or confirm real component compatibility. The physical board includes the headers and capacitors only. Prices and power are planning estimates for the external modules.</p></details></div>`;
     $("brief39").value = brief;
+    $("back40").onclick=()=>PCBStudio.open();
     $("manual39").onclick = () => draw();
     const reset = () => {
       plan = null;

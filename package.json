@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@o.z/ngspice-wasm": "0.0.0",
     "@yowasp/nextpnr-ice40": "0.11.825",
     "@yowasp/yosys": "0.60.1054",
     "avr8js": "0.21.1",

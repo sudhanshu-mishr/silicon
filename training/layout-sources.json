@@ -1,0 +1,10 @@
+{
+  "BME280-Breakout": "93e2b97928ba906ba19b265e9f2d0024d29472f0",
+  "BMP280-Breakout": "1ba329baf692f9e681e0deb891c98ce6579a5c26",
+  "Feather-32u4-Basic-Proto": "42d06b39d8afeb23881364d3a9fabe1cc80b6dd5",
+  "Feather-ESP32-S3": "2c95ed51a500d929fd6d8f519b895f0c4daeb982",
+  "Feather-M0-Adalogger": "0147a7204c11ae57fc42c5424d5c700bcca875b2",
+  "Feather-M0-Basic-Proto": "1de541ff46165575234d826ae64be64a82e8bc93",
+  "Feather-M4-Express": "d98407a6071813bc35c39c6e88ca09c0c9ef6f18",
+  "Metro-M0-Express": "6cdfd4d238f82ee87c0b3b3b91f90878fcc6a125"
+}

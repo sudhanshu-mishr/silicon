@@ -419,3 +419,92 @@ textarea:focus-visible {
   padding: 8px;
   border-radius: 6px;
 }
+.p40 .pFields input {
+  min-width: 0;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 400;
+}
+.p40 #read40 {
+  margin-top: 14px;
+}
+.p40 #fields40:not(:empty) {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 20px;
+}
+.p40 #pSVG svg {
+  height: auto;
+  max-height: 480px;
+}
+.p40 .split40 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 26px;
+  margin-top: 22px;
+}
+.p40 .curve40 {
+  width: 100%;
+  font: 11px var(--mono);
+  fill: #52687b;
+  margin-top: 10px;
+}
+.p40 a {
+  color: #086957;
+}
+.p40 .pPart a {
+  margin-left: auto;
+}
+.p40 .release40 {
+  background: #f3f7f8;
+  border-radius: 10px;
+  padding: 19px;
+  margin-top: 16px;
+}
+.p40 .release40 label {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.p40 #result40 {
+  margin-top: 14px;
+  color: #285658;
+}
+.p40 pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.p40 #fab40:enabled {
+  background: #075e50;
+  color: white;
+}
+@media (max-width: 950px) {
+  .p40 .split40 {
+    grid-template-columns: 1fr;
+  }
+}
+.change40 {
+  display: flex;
+  gap: 8px;
+}
+.change40 input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+#refine40 {
+  color: #893613;
+  margin: 10px 0;
+}
+.sketch40 {
+  width: 100%;
+  display: block;
+  margin: 10px 0 20px;
+  background: #f6f9fa;
+  border-radius: 10px;
+}

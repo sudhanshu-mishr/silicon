@@ -135,6 +135,7 @@ function stop() {
 }
 async function load(k, page = "wave") {
   MLStudio.stop();
+  PCBStudio.stop();
   PCB.pause();
   stop();
   releaseLab();
@@ -178,6 +179,7 @@ function draw() {
   Synthesis.invalidate();
   LabUI.stop();
   MLStudio.stop();
+  PCBStudio.stop();
   PCB.pause();
   releaseLab();
   $("export").hidden = ["lab", "rtl", "pcb", "ml"].includes(view);
@@ -190,7 +192,7 @@ function draw() {
   stop();
   const active=view==="compare"?"bench":view==="ml"&&MLStudio.system()?"soc":view;
   const go=(k)=>{
-    if(k==="pcb"){view="pcb";draw();PCBDesigner.open();window.scrollTo(0,0);return}
+    if(k==="pcb"){view="pcb";draw();PCBStudio.open();window.scrollTo(0,0);return}
     window.scrollTo(0,0);
     if(k==="soc"||k==="ml"){
       MLStudio.switchStudio(k==="soc");
@@ -934,4 +936,4 @@ view = location.hash==="#repair-lab"?"validate":location.hash==="#pcb-ai"?"pcb":
   : location.hash === "#pcb"
     ? "pcb"
     : location.hash==="#rtl"?"rtl":"home";
-Projects.start().then(()=>{draw();if(location.hash==="#pcb-ai"&&view==="pcb")PCBDesigner.open()});
+Projects.start().then(()=>{draw();if(location.hash==="#pcb-ai"&&view==="pcb")PCBStudio.open()});

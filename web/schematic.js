@@ -1,9 +1,9 @@
 // Standalone KiCad block schematic with embedded symbols and named nets.
 function schematic(c, E, adapter) {
-  const errors = E.checks(c);
+  const errors = adapter ? [] : E.checks(c);
   if (errors.length) throw Error(errors.join(" "));
-  const m = E.boards[c.chip],
-    loads = E.parts(c);
+  const m = adapter ? null : E.boards[c.chip],
+    loads = adapter ? [] : E.parts(c);
   let id = 0;
   const uuid = () =>
     "9244ee87-b597-4db1-9c3e-" + String(++id).padStart(12, "0");
@@ -188,7 +188,7 @@ function schematic(c, E, adapter) {
       lib.join("\n").replaceAll('symbol "Silicon:', 'symbol "') +
       ")";
   const title = adapter
-    ? "Passive interface - external modules"
+    ? adapter.title || "Passive interface - external modules"
     : "Alarm module interfaces - logical only";
   return (
     '(kicad_sch (version 20231120)(generator "silicon_ai")(uuid ' +
