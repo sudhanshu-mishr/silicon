@@ -1,5 +1,9 @@
 # Silicon AI · Hardware workbench
 
+## Hardware agent · v4.1 preview
+
+Open **PCB Studio → Hardware agent** or `#hardware-agent` for Pico and ESP32-C3 SHT31 carrier prototypes, local PDF review, ngspice bus checks, KiCad and MicroPython. Read the [scope, training and verification limits](docs/carrier41.md) before using exports.
+
 ## PCB engineer · v4.0 preview
 
 Open **PCB Studio** or `#pcb-ai` to specify a passive divider or RC filter, review interpreted values, simulate in ngspice and export an editable KiCad project. See [training data, prototype checks and limitations](docs/pcb40.md).

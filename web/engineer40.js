@@ -346,7 +346,7 @@ quit
 .end
 `;
   }
-  async function simulate(create, d) {
+  async function runDeck(create, netlist) {
     const m = await create({
       noInitialRun: true,
       print: () => {},
@@ -356,7 +356,7 @@ quit
       "/proc/meminfo",
       "MemTotal:        1048576 kB\nMemFree:         512000 kB\nMemAvailable:    512000 kB\n",
     );
-    m.FS.writeFile("/stage.cir", deck(d));
+    m.FS.writeFile("/stage.cir", netlist);
     const argv = ["ngspice", "-b", "/stage.cir"],
       ptr = m.stackAlloc(16);
     argv.forEach((s, i) => (m.HEAP32[ptr / 4 + i] = m.stringToUTF8OnStack(s)));
@@ -373,6 +373,10 @@ quit
         .split("\n")
         .map((l) => l.trim().split(/\s+/).map(Number));
     }
+    return data;
+  }
+  async function simulate(create, d) {
+    const data = await runDeck(create, deck(d));
     const dc = data("/dc.dat")[0].at(-1),
       ac = data("/ac.dat");
     return { dc, ac, netlist: deck(d), pass: matches(d, { dc, ac }) };
@@ -400,6 +404,6 @@ quit
       })
     );
   }
-  return { parse, design, parts, samples, deck, simulate, matches };
+  return { parse, design, parts, samples, deck, simulate, runDeck, matches };
 })();
 if (typeof module !== "undefined") module.exports = Engineer40;

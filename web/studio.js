@@ -931,9 +931,9 @@ if (live) {
   $("info").textContent = "Open editor";
   $("info").onclick = () => location.assign("/");
 }
-view = location.hash==="#repair-lab"?"validate":location.hash==="#pcb-ai"?"pcb":location.hash==="#validate"?"validate":location.hash==="#diagnose"?"diagnose":location.hash==="#atlas"?"atlas":location.hash==="#benchmark"?"benchmark":location.hash==="#explore"?"explore":["#learn","#ide"].includes(location.hash)?"ide":location.hash==="#scan"?"scout":location.hash==="#verify"?"compare":location.hash==="#bench"?"bench":location.hash==="#engine"?"engine":location.hash==="#research"?"research":["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
+view = location.hash==="#repair-lab"?"validate":["#pcb-ai","#hardware-agent"].includes(location.hash)?"pcb":location.hash==="#validate"?"validate":location.hash==="#diagnose"?"diagnose":location.hash==="#atlas"?"atlas":location.hash==="#benchmark"?"benchmark":location.hash==="#explore"?"explore":["#learn","#ide"].includes(location.hash)?"ide":location.hash==="#scan"?"scout":location.hash==="#verify"?"compare":location.hash==="#bench"?"bench":location.hash==="#engine"?"engine":location.hash==="#research"?"research":["#ml", "#accelerator", "#fpga", "#advisor", "#repair", "#twin", "#architect","#soc","#compare"].includes(location.hash)
   ? "ml"
   : location.hash === "#pcb"
     ? "pcb"
     : location.hash==="#rtl"?"rtl":"home";
-Projects.start().then(()=>{draw();if(location.hash==="#pcb-ai"&&view==="pcb")PCBStudio.open()});
+Projects.start().then(()=>{draw();if(location.hash==="#pcb-ai"&&view==="pcb")PCBStudio.open();if(location.hash==="#hardware-agent"&&view==="pcb")Agent41.open()});

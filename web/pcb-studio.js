@@ -8,6 +8,7 @@ const PCBStudio = (() => {
     lastSpec;
   const fmt = (n) => Number(n.toPrecision(5));
   function stop() {
+    Agent41.stop();
     worker?.terminate();
     worker = null;
     clearTimeout(timer);
@@ -33,10 +34,11 @@ ${[0, 40, 80].map((i, j) => `<text x="${[45, 265, 485][j]}" y="137" text-anchor=
     PCB.pause();
     $("projectSave").hidden = $("projectStatus").hidden = true;
     $("workspace").innerHTML =
-      `<div class="p39 p40"><div class="between"><div><div class="micro39">PCB STUDIO &nbsp; / &nbsp; 4.0</div><h1>PCB engineer</h1></div><div class="pExamples"><button id="a40">Alarm studio</button><button id="m40">Manual studio ↗</button></div></div>
+      `<div class="p39 p40"><div class="between"><div><div class="micro39">PCB STUDIO &nbsp; / &nbsp; 4.0</div><h1>PCB engineer</h1></div><div class="pExamples"><button id="agent41" class="primary">Hardware agent</button><button id="a40">Alarm studio</button><button id="m40">Manual studio ↗</button></div></div>
 <div class="pGrid"><div class="pPanel"><label>What should the circuit do?<textarea rows="3" maxlength="480" id="q40"></textarea></label><div class="pExamples">${labels.map((label, i) => `<button data-brief="${i}">${label}</button>`).join("")}</div><button id="read40" class="primary39">Interpret brief →</button><div id="fields40"></div><p role="status" id="result40"></p></div>
 <div class="pView"><div class="between"><b>Board preview</b><select aria-label="Visible copper" id="l40" hidden></select></div><div id="pSVG"></div><div id="pLegend" class="between"></div></div></div>
 <div id="evidence40"></div><details><summary>Training data &amp; limits</summary><p>A neural placement prior learned component origins from eight Adafruit EAGLE layouts. The Metro M0 Express project was held out. Search handles clearances and routing. The generated signal stages use through-hole parts and plated pads for layer changes. The alarm studio uses a separate module adapter. These tools do not design arbitrary ICs, supplies or safety-critical hardware.</p><a href="placement-notices.txt" target="_blank" rel="noopener">Adafruit design credits · CC BY-SA 3.0</a> · <a href="ngspice-COPYING.txt">ngspice licenses</a></details></div>`;
+    $("agent41").onclick = Agent41.open;
     $("m40").onclick = () => {
       stop();
       draw();

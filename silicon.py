@@ -121,6 +121,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({}, 404)
             mime = {".wasm": "application/wasm", ".js": "text/javascript"}
             return self.reply(asset.read_bytes(), mime=mime.get(asset.suffix, "text/plain"))
+        if self.path in ("/pdf.min.mjs", "/pdf.worker.min.mjs"):
+            return self.reply((engine.ROOT / "node_modules/pdfjs-dist/legacy/build" / self.path[1:]).read_bytes(),mime="text/javascript")
         if self.path in ("/ngspice.js", "/ngspice-COPYING.txt", "/ngspice-LICENSE.txt"):
             name = {"/ngspice.js":"ngspice.js","/ngspice-COPYING.txt":"COPYING","/ngspice-LICENSE.txt":"LICENSE"}[self.path]
             return self.reply((engine.ROOT / "node_modules/@o.z/ngspice-wasm" / name).read_bytes(),mime="text/javascript" if name.endswith(".js") else "text/plain")
@@ -163,6 +165,9 @@ class Handler(BaseHTTPRequestHandler):
             "/compare.css": "text/css",
             "/placement.js": "text/javascript",
             "/pcb-route.js": "text/javascript",
+            "/carrier41.js": "text/javascript",
+            "/bus41.js": "text/javascript",
+            "/agent41.js": "text/javascript",
             "/engineer40.js": "text/javascript",
             "/fab40.js": "text/javascript",
             "/pcb-studio.js": "text/javascript",

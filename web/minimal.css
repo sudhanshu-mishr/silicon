@@ -508,3 +508,20 @@ textarea:focus-visible {
   background: #f6f9fa;
   border-radius: 10px;
 }
+
+/* Hardware agent */
+.ag41 .board41 {margin:16px 0; padding:14px; background:#eff6f4; border-radius:12px}
+.ag41 .board41 svg {display:block; width:100%; max-height:340px; margin:auto}
+.ag41 #log41 {max-height:175px; overflow:auto; overflow-wrap:anywhere}
+.ag41 #log41 p:nth-child(odd) {background:#eef7f4; padding:10px; border-radius:8px; color:#14594a}
+.ag41 .pView, .ag41 .pPanel {display:block; min-width:0; overflow-wrap:anywhere}
+.ag41 pre {overflow:auto; max-height:280px; font-size:12px}
+.ag41 #sim41 {font-weight:600; color:#086753}
+.ag41 input[type=checkbox] {display:inline; width:auto; margin-right:7px}
+.ag41 details, .ag41 label, .ag41 button.primary {margin:12px 0}
+.ag41 button.primary, #agent41 {background:#086753; color:white}
+.ag41 button:disabled {opacity:.5}
+.ag41 .pExamples button {margin:3px 0}
+.ag41 details label {display:block}
+.ag41 input,.ag41 textarea {max-width:100%}
+@media (max-width:760px) { .ag41 .pGrid {grid-template-columns:minmax(0,1fr)} }
