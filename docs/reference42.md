@@ -1,0 +1,24 @@
+# Silicon AI 4.2 • bare-chip reference lab
+
+Open PCB Studio → Bare-chip references, or #reference-lab. Select a chip and one interface. The local suggestion only recommends an interface. Confirm the selections and generate. The board is an adaptation of a routed reference with renamed interface nets, matching schematic labels, a pin map and a MicroPython bench script. The small circuit preview draws straight tracks and footprint origins. It omits planes, vias and physical pads.
+
+## Gate before use
+
+- RP2040 is based on [Raspberry Pi Ltd and Tommy Gilligan's BSD-3-Clause minimal design](https://github.com/tommy-gilligan/RP2040-minimal-design/tree/7a3e5234447a9e01624c6a8de12d510f9e0161a7). Adaptations include a 0.2 mm top-edge change, revised zone priorities, C6 solid ground connection, component attributes and two reference labels on F.Fab. All four generated pairs passed error-level KiCad 10.0.8 ERC and DRC with zone refill and schematic parity. Validate mechanical fit, thermal paths, power and flash compatibility independently.
+- ESP32-C3 is based on [sergiomd4's CC0 C3 Mini clone](https://github.com/sergiomd4/wemos-c3mini-clone/tree/3aa66e0b4eefc892f6133e6fcac6fc3487a1c703). Adjustments include USB connector type, header values and solid ground on selected component pads. Diagnostic only. Each variant retains three antenna copper short findings and eight USB hole clearance errors. The upstream design also has UO versus U0 label inconsistencies and an unusual PS1 value. Check regulator, serial connectivity, RF layout, boot pins and external connections. Do not fabricate.
+- Each review archive includes original license text, footprint snapshots, and precomputed error-level baseline reports. KiCad desktop checks run during development. No hardware was fabricated or bench-tested. The browser performs a smaller check of known values, pads, interface labels and pin assignments. It cannot establish actual copper connectivity, wire geometry, signal integrity, EMC or safety.
+- Extract the ZIP before opening the KiCad project. To compare a revision, select the same variant, then choose its edited .kicad_sch and .kicad_pcb pair together. The importer accepts files up to 8 MB each and preserves both texts on successful export. It reports component movements, segment-count changes and recognized conflicts. Changes to the project, custom libraries, hierarchy and design rules are not synchronized. Unsupported structural changes can be missed or rejected. Use trusted files. Review output in KiCad and run fresh checks after every change. No Altium, Cadence or Synopsys adapters ship in this release.
+
+## Reproduction
+
+Run npm ci, python studio.py dist --recorded and node --test tests/reference42.cjs tests/carrier41.cjs tests/pcb40.cjs. Install KiCad CLI for desktop checks. ESP tests verify known blockers remain visible and must be updated when repaired.
+
+The offline rebuild scripts consume local clones under a single input directory. Revisions are pinned inside the scripts.
+
+- Run /usr/bin/python3 training/references42.py /path/to/clones with KiCad 10 pcbnew bindings, RP2040-minimal-design and wemos-c3mini-clone.
+- Run python training/language42.py /path/to/clones with raspberrypi/pico-sdk and espressif/esp-idf. The model counts 28,297 token occurrences in 2,127 eligible lines of API documentation from eight files. It uses smoothed unigram likelihoods per interface, explicit protocol keywords and an abstention margin. Continuation counts are included. See the SDK licenses in web/reference42-*.txt. This is an in-house statistical classifier for four protocols. It cannot synthesize arbitrary circuits from natural language.
+- Run node training/bench42.cjs to reproduce the secondary pin-ranking experiment. The model learns observed versus corrupted component-type and pin-to-net-class counts. Every single-pin reassignment to another net on the same design creates one pair. Train on 9,894 RP2040 pairs and test on 4,699 ESP32-C3 pairs. The known net ranked higher 1,965 times, tied 1,955 times and ranked lower 779 times. Shared pins make these examples correlated. The model misses many signal-to-signal errors. No third-party evaluation or large corpus of independent designs is claimed. The model cannot approve a design.
+
+## Pilot proposal
+
+Recruit five hardware teams that already use KiCad. Ask each for two historical board revisions with confirmed failures and matching known-good copies under an explicit review agreement. Have another engineer withhold the defect list. Compare review time, false alarms per board and unique confirmed defects against ordinary KiCad checks. Record whether engineers reuse the workflow on their next design and whether they accept a paid pilot. Obtain separate permission for training. No customer work enters the current training pipeline.

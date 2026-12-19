@@ -1,5 +1,9 @@
 # Silicon AI · Hardware workbench
 
+## Bare-chip reference lab · v4.2 preview
+
+Open **PCB Studio → Bare-chip references** or `#reference-lab`. Generate RP2040 or ESP32-C3 KiCad variants, check pin assignments and compare edited pairs. ESP32-C3 is blocked for fabrication. See [validation, source licenses and known issues](docs/reference42.md).
+
 ## Hardware agent · v4.1 preview
 
 Open **PCB Studio → Hardware agent** or `#hardware-agent` for Pico and ESP32-C3 SHT31 carrier prototypes, local PDF review, ngspice bus checks, KiCad and MicroPython. Read the [scope, training and verification limits](docs/carrier41.md) before using exports.
