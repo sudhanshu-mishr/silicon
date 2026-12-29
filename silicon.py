@@ -79,14 +79,19 @@ class Handler(BaseHTTPRequestHandler):
 
         # Vercel terminates TLS before forwarding requests to the function.
         # Trust only the forwarded scheme, and require an exact same-host origin.
-        origin = self.headers.get("Origin")
-        if not host or not origin:
+        if not host:
             return False
+        forwarded_proto = self.headers.get("x-forwarded-proto", "https").split(",")[0].strip()
+        if forwarded_proto != "https":
+            return False
+        origin = self.headers.get("Origin")
+        # Top-level browser navigations and direct GET requests commonly omit Origin.
+        if origin is None:
+            return True
         from urllib.parse import urlsplit
 
         parsed = urlsplit(origin)
-        forwarded_proto = self.headers.get("x-forwarded-proto", "https").split(",")[0].strip()
-        return parsed.scheme == forwarded_proto and parsed.netloc == host and parsed.path in ("", "/")
+        return parsed.scheme == "https" and parsed.netloc == host and parsed.path in ("", "/")
 
     def do_GET(self):
         if not self.allowed():
