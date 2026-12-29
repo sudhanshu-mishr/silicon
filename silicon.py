@@ -67,15 +67,26 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def allowed(self):
-        host = self.headers.get("Host")
-        return (
-            host
-            in (
-                f"localhost:{self.server.server_port}",
-                f"127.0.0.1:{self.server.server_port}",
-            )
-            and self.headers.get("Origin", "http://" + host) == "http://" + host
+        """Allow local development and same-origin HTTPS requests on Vercel."""
+        host = self.headers.get("Host", "")
+        local_hosts = (
+            f"localhost:{getattr(self.server, 'server_port', 8765)}",
+            f"127.0.0.1:{getattr(self.server, 'server_port', 8765)}",
         )
+        if host in local_hosts:
+            origin = self.headers.get("Origin")
+            return origin is None or origin == "http://" + host
+
+        # Vercel terminates TLS before forwarding requests to the function.
+        # Trust only the forwarded scheme, and require an exact same-host origin.
+        origin = self.headers.get("Origin")
+        if not host or not origin:
+            return False
+        from urllib.parse import urlsplit
+
+        parsed = urlsplit(origin)
+        forwarded_proto = self.headers.get("x-forwarded-proto", "https").split(",")[0].strip()
+        return parsed.scheme == forwarded_proto and parsed.netloc == host and parsed.path in ("", "/")
 
     def do_GET(self):
         if not self.allowed():
